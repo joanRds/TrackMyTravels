@@ -38,6 +38,12 @@ Sauvegarde de la base :
 docker compose exec db pg_dump -U travels travels > sauvegarde.sql
 ```
 
+## Démo sur Render
+
+Le fichier `render.yaml` décrit une démo gratuite (service Docker + Postgres gratuit, région Francfort), avec des données d'exemple créées au premier démarrage grâce à `DEMO_DATA=true`.
+
+Limites de l'offre gratuite : le service s'endort après 15 minutes sans visite (le réveil prend environ une minute), la base gratuite expire au bout de 30 jours, et les photos envoyées sont perdues à chaque redémarrage car le disque n'est pas conservé. Rien de tout ça ne concerne l'installation avec Docker Compose.
+
 ## Développement local
 
 ```bash

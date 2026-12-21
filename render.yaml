@@ -1,0 +1,26 @@
+# Démo gratuite sur Render (https://render.com/docs/blueprint-spec).
+# Limites de l'offre gratuite : le service s'endort après 15 min sans visite,
+# la base gratuite expire au bout de 30 jours, et le disque n'est pas conservé :
+# les photos envoyées disparaissent à chaque redémarrage.
+# L'installation sur le Raspberry Pi (docker compose) n'est pas concernée.
+services:
+  - type: web
+    name: trackmytravels-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    envVars:
+      - key: NUXT_DATABASE_URL
+        fromDatabase:
+          name: trackmytravels-demo-db
+          property: connectionString
+      - key: DEMO_DATA
+        value: "true"
+
+databases:
+  - name: trackmytravels-demo-db
+    plan: free
+    region: frankfurt
+    databaseName: travels
+    user: travels

@@ -12,4 +12,6 @@ export default defineNitroPlugin(async () => {
     await db.insert(schema.users).values({ name: 'Voyageur' })
   }
   console.log('[db] migrations appliquées')
+
+  if (process.env.DEMO_DATA === 'true') await seedDemoData()
 })
