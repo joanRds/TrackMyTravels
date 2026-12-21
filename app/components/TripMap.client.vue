@@ -120,6 +120,10 @@ function renderPicked() {
   const node = document.createElement('div')
   node.className = 'picked-marker'
   pickedMarker = new maplibregl.Marker({ element: node }).setLngLat([props.picked.lng, props.picked.lat]).addTo(map)
+  // Un lieu choisi dans les suggestions peut être hors de la vue : on s'y rend.
+  if (!map.getBounds().contains([props.picked.lng, props.picked.lat])) {
+    map.flyTo({ center: [props.picked.lng, props.picked.lat], zoom: Math.max(map.getZoom(), 5) })
+  }
 }
 
 function fit(animate: boolean) {

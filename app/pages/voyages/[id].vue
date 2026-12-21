@@ -290,6 +290,7 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
               @submit="submitStep"
               @cancel="closeStepEditor"
               @clear-pick="picked = null"
+              @locate="picked = $event"
             />
 
             <article v-else class="step" :class="{ 'is-active': activeStepId === step.id }" @click="activeStepId = step.id">
@@ -360,6 +361,7 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
           @submit="submitStep"
           @cancel="closeStepEditor"
           @clear-pick="picked = null"
+          @locate="picked = $event"
         />
         <UButton v-else icon="i-lucide-plus" label="Ajouter une étape" class="add-step" @click="openStepEditor('new')" />
       </section>

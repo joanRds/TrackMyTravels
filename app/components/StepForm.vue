@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import 'flag-icons/css/flag-icons.min.css'
 import { transports, type Step, type Transport } from '~/composables/useTravel'
+import type { PlaceSuggestion } from '~/components/PlaceSearch.vue'
 
 export interface StepPayload {
   name: string
@@ -22,7 +23,12 @@ const props = defineProps<{
   saving: boolean
   error: string
 }>()
-const emit = defineEmits<{ submit: [payload: StepPayload]; cancel: []; clearPick: [] }>()
+const emit = defineEmits<{
+  submit: [payload: StepPayload]
+  cancel: []
+  clearPick: []
+  locate: [pos: { lat: number; lng: number; countryCode: string | null }]
+}>()
 
 const form = reactive<StepPayload>({
   name: props.step?.name ?? '',
@@ -48,6 +54,15 @@ watch(
   },
 )
 
+// Une suggestion choisie place l'étape sur la carte et remplit le pays.
+function choosePlace(p: PlaceSuggestion) {
+  form.name = p.name
+  form.lat = p.lat
+  form.lng = p.lng
+  if (p.countryCode && props.countries.some((c) => c.code === p.countryCode)) form.countryCode = p.countryCode
+  emit('locate', { lat: p.lat, lng: p.lng, countryCode: form.countryCode })
+}
+
 function clearPosition() {
   form.lat = null
   form.lng = null
@@ -64,7 +79,7 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
 <template>
   <form class="form step-form" @submit.prevent="emit('submit', { ...form })">
     <UFormField label="Lieu" required>
-      <UInput v-model="form.name" required maxlength="200" placeholder="Tokyo, Cinque Terre, Refuge du Goûter…" class="w-full" />
+      <PlaceSearch v-model="form.name" :countries="countries" @choose="choosePlace" />
     </UFormField>
 
     <div class="position" :class="{ 'is-set': form.lat != null }">
@@ -77,7 +92,7 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
       </template>
       <span v-else class="flex items-center gap-2">
         <UIcon name="i-lucide-mouse-pointer-click" />
-        Clique sur la carte pour placer l’étape et tracer l’itinéraire.
+        Choisis une suggestion ou clique sur la carte pour placer l’étape.
       </span>
     </div>
 

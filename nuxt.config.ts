@@ -22,5 +22,7 @@ export default defineNuxtConfig({
     // Surchargées par les variables NUXT_DATABASE_URL et NUXT_UPLOAD_DIR
     databaseUrl: 'postgres://travels:travels@localhost:5432/travels',
     uploadDir: './data/uploads',
+    // Recherche en ligne des petits lieux (OpenStreetMap). Vide pour la désactiver.
+    photonUrl: 'https://photon.komoot.io/api/',
   },
 })

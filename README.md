@@ -38,6 +38,15 @@ Sauvegarde de la base :
 docker compose exec db pg_dump -U travels travels > sauvegarde.sql
 ```
 
+## Suggestions de lieux
+
+Quand tu tapes le nom d'une étape, l'app propose des lieux et place l'étape sur la carte.
+
+- Les villes de plus de 15 000 habitants (environ 26 000) sont embarquées dans l'app, avec leur nom en français quand il existe : elles marchent sans connexion.
+- Pour les villages, monuments ou refuges, l'app interroge [Photon](https://photon.komoot.io), un moteur de recherche basé sur OpenStreetMap. Mets `NUXT_PHOTON_URL=` (vide) pour couper cette recherche en ligne, ou l'adresse de ton propre serveur Photon.
+
+Le fichier `server/data/places.json` est généré par `scripts/build-places.mjs` à partir de `cities15000.txt` ([GeoNames](https://www.geonames.org), CC BY 4.0) et des noms français de [Natural Earth](https://www.naturalearthdata.com) (domaine public). Données de lieux en ligne © les contributeurs d'OpenStreetMap.
+
 ## Démo sur Render
 
 Le fichier `render.yaml` décrit une démo gratuite (service Docker + Postgres gratuit, région Francfort), avec des données d'exemple créées au premier démarrage grâce à `DEMO_DATA=true`.
