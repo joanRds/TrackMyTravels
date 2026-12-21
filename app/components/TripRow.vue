@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatRange, type TripSummary } from '~/composables/useTravel'
+import { formatRange, photoUrl, type TripSummary } from '~/composables/useTravel'
 
 const props = defineProps<{ trip: TripSummary; countries: string }>()
 const dates = computed(() => formatRange(props.trip.startDate, props.trip.endDate) || 'Dates à définir')
@@ -9,11 +9,14 @@ const dots = computed(() => Math.min(props.trip.stepCount, 12))
 
 <template>
   <NuxtLink :to="`/voyages/${trip.id}`" class="row" :class="`row--${trip.status}`">
+    <img v-if="trip.coverFile" class="cover" :src="photoUrl({ fileName: trip.coverFile })" alt="" loading="lazy">
+    <span v-else class="cover cover--empty" aria-hidden="true" />
     <div class="main">
       <h4>{{ trip.title }}</h4>
       <p class="meta">
         <span>{{ dates }}</span>
         <span v-if="countries">{{ countries }}</span>
+        <span v-if="trip.photoCount">{{ trip.photoCount }} photo{{ trip.photoCount > 1 ? 's' : '' }}</span>
       </p>
     </div>
     <div class="thread" :aria-label="`${trip.stepCount} étape${trip.stepCount > 1 ? 's' : ''}`">
@@ -28,7 +31,7 @@ const dots = computed(() => Math.min(props.trip.stepCount, 12))
 <style scoped>
 .row {
   display: grid;
-  grid-template-columns: 1fr minmax(8rem, 14rem);
+  grid-template-columns: 4.5rem 1fr minmax(8rem, 14rem);
   align-items: center;
   gap: 1.5rem;
   padding: 1rem 0;
@@ -36,7 +39,17 @@ const dots = computed(() => Math.min(props.trip.stepCount, 12))
   color: var(--ink);
   text-decoration: none;
 }
-.row:hover h4 { color: var(--sand); }
+.row:hover .cover { width: 4.5rem; height: 4.5rem; border-radius: 6px; object-fit: cover; display: block; }
+.cover--empty {
+  background: repeating-linear-gradient(-45deg, rgb(232 210 162 / 0.08) 0 2px, transparent 2px 7px);
+  border: 1px solid var(--shoal);
+}
+h4 { color: var(--sand); }
+.cover { width: 4.5rem; height: 4.5rem; border-radius: 6px; object-fit: cover; display: block; }
+.cover--empty {
+  background: repeating-linear-gradient(-45deg, rgb(232 210 162 / 0.08) 0 2px, transparent 2px 7px);
+  border: 1px solid var(--shoal);
+}
 h4 { font-family: var(--font-display); font-size: var(--step-1); font-weight: 600; margin: 0; }
 .meta { margin: 0.2rem 0 0; color: var(--mist); display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
 
@@ -72,6 +85,8 @@ h4 { font-family: var(--font-display); font-size: var(--step-1); font-weight: 60
 .thread:has(.no-steps)::before { display: none; }
 
 @media (max-width: 600px) {
-  .row { grid-template-columns: 1fr; gap: 0.6rem; }
+  .row { grid-template-columns: 4rem 1fr; gap: 0.6rem 1rem; }
+  .cover { width: 4rem; height: 4rem; }
+  .thread { grid-column: 2; }
 }
 </style>

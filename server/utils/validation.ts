@@ -23,6 +23,7 @@ export const tripInput = z.object({
   status: z.enum(['planned', 'done']).optional(),
   startDate: optionalDate,
   endDate: optionalDate,
+  coverPhotoId: z.string().uuid().nullish(),
 })
 
 export const stepInput = z.object({

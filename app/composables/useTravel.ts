@@ -27,6 +27,22 @@ export interface Step {
   places: Place[]
 }
 
+export interface Photo {
+  id: string
+  tripId: string
+  stepId: string | null
+  fileName: string
+  caption: string | null
+  width: number | null
+  height: number | null
+  takenAt: string | null
+  lat: number | null
+  lng: number | null
+}
+
+export const photoUrl = (p: { fileName: string }, variant: 'large' | 'thumb' = 'thumb') =>
+  `/photos/${p.fileName}${variant === 'thumb' ? '-thumb' : ''}.webp`
+
 export interface Trip {
   id: string
   title: string
@@ -34,15 +50,19 @@ export interface Trip {
   status: 'planned' | 'done'
   startDate: string | null
   endDate: string | null
+  coverPhotoId: string | null
 }
 
 export interface TripDetail extends Trip {
   steps: Step[]
+  photos: Photo[]
 }
 
 export interface TripSummary extends Trip {
   stepCount: number
   stepNames: string[]
+  photoCount: number
+  coverFile: string | null
   countries: string[]
 }
 
@@ -90,4 +110,10 @@ export function formatRange(start: string | null, end: string | null) {
 export function apiError(e: unknown, fallback: string) {
   const msg = (e as { data?: { statusMessage?: string } })?.data?.statusMessage
   return msg ?? fallback
+}
+
+const dateTimeFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+// Les dates des photos sont l'heure locale de l'appareil, enregistrée telle quelle.
+export function formatPhotoDate(d: string | null) {
+  return d ? dateTimeFmt.format(new Date(d)) : ''
 }

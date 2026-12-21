@@ -1,6 +1,6 @@
 import { asc, inArray, eq } from 'drizzle-orm'
 
-// Un voyage complet : ses étapes dans l'ordre, et les lieux à voir de chaque étape.
+// Un voyage complet : ses étapes dans l'ordre, les lieux à voir de chaque étape, et ses photos.
 export default defineEventHandler(async (event) => {
   const db = useDb()
   const userId = await getCurrentUserId()
@@ -20,8 +20,15 @@ export default defineEventHandler(async (event) => {
         .orderBy(asc(schema.places.createdAt))
     : []
 
+  const photos = await db
+    .select()
+    .from(schema.photos)
+    .where(eq(schema.photos.tripId, trip.id))
+    .orderBy(asc(schema.photos.takenAt), asc(schema.photos.createdAt))
+
   return {
     ...trip,
+    photos,
     steps: steps.map((s) => ({ ...s, places: places.filter((p) => p.stepId === s.id) })),
   }
 })

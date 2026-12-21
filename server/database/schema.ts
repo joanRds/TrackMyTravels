@@ -114,8 +114,12 @@ export const photos = pgTable(
       .notNull()
       .references(() => trips.id, { onDelete: 'cascade' }),
     stepId: uuid('step_id').references(() => steps.id, { onDelete: 'set null' }),
+    // Nom de base des fichiers : <fileName>.webp (grande) et <fileName>-thumb.webp (miniature)
     fileName: text('file_name').notNull(),
     caption: text('caption'),
+    // Position GPS lue dans les métadonnées de la photo, si présente
+    lat: doublePrecision('lat'),
+    lng: doublePrecision('lng'),
     width: integer('width'),
     height: integer('height'),
     takenAt: timestamp('taken_at', { withTimezone: true }),

@@ -27,3 +27,12 @@ export async function findOwnedPlace(id: string, userId: string) {
   if (!row) throw createError({ statusCode: 404, statusMessage: 'Lieu introuvable' })
   return row
 }
+
+export async function findOwnedPhoto(id: string, userId: string) {
+  const [row] = await useDb()
+    .select()
+    .from(schema.photos)
+    .where(and(eq(schema.photos.id, id), eq(schema.photos.userId, userId)))
+  if (!row) throw createError({ statusCode: 404, statusMessage: 'Photo introuvable' })
+  return row
+}

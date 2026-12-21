@@ -2,7 +2,7 @@
 import * as maplibregl from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { CountryCollection } from '~/composables/useCountries'
-import { transports, type Step, type Transport } from '~/composables/useTravel'
+import { photoUrl, transports, type Photo, type Step, type Transport } from '~/composables/useTravel'
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -12,16 +12,21 @@ const props = defineProps<{
   picking: boolean
   picked: { lat: number; lng: number } | null
   activeStepId: string | null
+  photos: Photo[]
 }>()
 const emit = defineEmits<{
   pick: [point: { lat: number; lng: number; countryCode: string | null }]
   select: [stepId: string]
+  openPhoto: [photoId: string]
 }>()
 
 const el = ref<HTMLDivElement>()
 let map: maplibregl.Map | undefined
 let markers: maplibregl.Marker[] = []
 let pickedMarker: maplibregl.Marker | undefined
+let photoMarkers: maplibregl.Marker[] = []
+// map.loaded() repasse à false pendant les rendus : on garde notre propre indicateur.
+let ready = false
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 const located = computed(() => props.steps.filter((s) => s.lat != null && s.lng != null))
@@ -88,6 +93,26 @@ function renderMarkers() {
   })
 }
 
+// Photos géolocalisées : petites vignettes rondes sur la carte.
+function renderPhotos() {
+  photoMarkers.forEach((m) => m.remove())
+  photoMarkers = props.photos
+    .filter((p) => p.lat != null && p.lng != null)
+    .map((p) => {
+      const node = document.createElement('button')
+      node.type = 'button'
+      node.className = 'photo-marker'
+      node.setAttribute('aria-label', p.caption ? `Photo : ${p.caption}` : 'Ouvrir la photo')
+      node.style.backgroundImage = `url(${photoUrl(p)})`
+      node.addEventListener('click', (e) => {
+        e.stopPropagation()
+        emit('openPhoto', p.id)
+      })
+      // Décalée en haut à droite pour ne pas cacher le numéro de l'étape.
+      return new maplibregl.Marker({ element: node, offset: [20, -20] }).setLngLat([p.lng!, p.lat!]).addTo(map!)
+    })
+}
+
 function renderPicked() {
   pickedMarker?.remove()
   pickedMarker = undefined
@@ -152,6 +177,8 @@ onMounted(() => {
   })
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
   map.on('load', () => {
+    ready = true
+    renderPhotos()
     renderMarkers()
     renderPicked()
     fit(false)
@@ -166,14 +193,15 @@ onMounted(() => {
 watch(
   () => props.steps,
   () => {
-    if (!map?.loaded()) return
+    if (!map || !ready) return
     ;(map.getSource('route') as maplibregl.GeoJSONSource).setData(routeData())
     ;(map.getSource('visited') as maplibregl.GeoJSONSource).setData(countriesData())
     renderMarkers()
   },
   { deep: true },
 )
-watch(() => props.activeStepId, () => map?.loaded() && renderMarkers())
+watch(() => props.photos, () => ready && renderPhotos(), { deep: true })
+watch(() => props.activeStepId, () => ready && renderMarkers())
 watch(() => props.picked, renderPicked)
 watch(
   () => props.picking,
@@ -196,6 +224,7 @@ onBeforeUnmount(() => map?.remove())
 .trip-map :deep(.maplibregl-ctrl-group button + button) { border-top-color: var(--ocean); }
 .trip-map :deep(.maplibregl-ctrl-icon) { filter: invert(0.9) sepia(0.3); }
 .trip-map :deep(.step-marker) {
+  z-index: 2;
   width: 26px;
   height: 26px;
   border-radius: 50%;
@@ -208,6 +237,17 @@ onBeforeUnmount(() => map?.remove())
   padding: 0;
 }
 .trip-map :deep(.step-marker.is-active) { background: var(--glow); color: var(--abyss); }
+.trip-map :deep(.photo-marker) {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--sand);
+  background-size: cover;
+  background-position: center;
+  cursor: zoom-in;
+  padding: 0;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
+}
 .trip-map :deep(.picked-marker) {
   width: 22px;
   height: 22px;

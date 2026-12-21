@@ -3,6 +3,7 @@ import type { StepPayload } from '~/components/StepForm.vue'
 import {
   apiError,
   formatRange,
+  photoUrl,
   placeKinds,
   transports,
   type Place,
@@ -152,6 +153,58 @@ function selectStep(stepId: string) {
 }
 
 // Même motif que sur la carte (MapLibre exprime les pointillés en multiples de l'épaisseur du trait).
+// --- Photos ---
+const photos = computed(() => trip.value?.photos ?? [])
+const photosOf = (stepId: string | null) => photos.value.filter((p) => p.stepId === stepId)
+const viewerIndex = ref<number | null>(null)
+const openPhoto = (photoId: string) => (viewerIndex.value = photos.value.findIndex((p) => p.id === photoId))
+
+const fileInput = ref<HTMLInputElement>()
+const uploadStepId = ref<string | null>(null)
+const upload = reactive({ total: 0, done: 0, failed: [] as string[], running: false })
+const dragging = ref(false)
+
+function pickPhotos(stepId: string | null) {
+  uploadStepId.value = stepId
+  fileInput.value?.click()
+}
+
+// Envoie les photos une par une : le Pi n'a pas à tout traiter d'un coup, et on voit la progression.
+async function uploadFiles(files: File[]) {
+  const images = files.filter((f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|avif|gif|tiff?)$/i.test(f.name))
+  if (!images.length) return
+  Object.assign(upload, { total: images.length, done: 0, failed: [], running: true })
+  for (const file of images) {
+    const body = new FormData()
+    body.append('file', file)
+    if (uploadStepId.value) body.append('stepId', uploadStepId.value)
+    try {
+      await $fetch(`/api/trips/${id}/photos`, { method: 'POST', body })
+    } catch (e) {
+      upload.failed.push(`${file.name} : ${apiError(e, 'envoi impossible')}`)
+    }
+    upload.done++
+  }
+  upload.running = false
+  uploadStepId.value = null
+  await refresh()
+}
+
+function onFilesChosen(e: Event) {
+  const input = e.target as HTMLInputElement
+  uploadFiles([...(input.files ?? [])])
+  input.value = ''
+}
+function onDrop(e: DragEvent) {
+  dragging.value = false
+  uploadStepId.value = null
+  uploadFiles([...(e.dataTransfer?.files ?? [])])
+}
+
+async function setCover(photoId: string) {
+  await saveTrip({ coverPhotoId: photoId })
+}
+
 const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) => d * 2.4).join(' '))
 </script>
 
@@ -271,15 +324,27 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
                   </form>
                 </div>
 
+                <ul v-if="photosOf(step.id).length" class="strip" aria-label="Photos de l’étape">
+                  <li v-for="ph in photosOf(step.id).slice(0, 6)" :key="ph.id">
+                    <button class="thumb" @click.stop="openPhoto(ph.id)">
+                      <img :src="photoUrl(ph)" :alt="ph.caption ?? `Photo à ${step.name}`" loading="lazy">
+                    </button>
+                  </li>
+                  <li v-if="photosOf(step.id).length > 6">
+                    <button class="thumb thumb--more" @click.stop="openPhoto(photosOf(step.id)[6]!.id)">
+                      +{{ photosOf(step.id).length - 6 }}
+                    </button>
+                  </li>
+                </ul>
+
                 <div class="step-actions">
+                  <button class="btn btn--quiet btn--small" @click.stop="pickPhotos(step.id)">Ajouter des photos</button>
                   <button v-if="placeFormOpen !== step.id" class="btn btn--quiet btn--small" @click.stop="openPlaceForm(step.id)">
                     Ajouter un lieu à voir
                   </button>
                   <button class="btn btn--quiet btn--small" @click.stop="openStepEditor(step.id)">Modifier</button>
-                  <button v-if="i > 0" class="btn btn--quiet btn--small" @click.stop="moveStep(i, -1)">Monter</button>
-                  <button v-if="i < trip.steps.length - 1" class="btn btn--quiet btn--small" @click.stop="moveStep(i, 1)">
-                    Descendre
-                  </button>
+                  <button v-if="i > 0" class="btn btn--quiet btn--small" aria-label="Monter l’étape" title="Monter" @click.stop="moveStep(i, -1)">↑</button>
+                  <button v-if="i < trip.steps.length - 1" class="btn btn--quiet btn--small" aria-label="Descendre l’étape" title="Descendre" @click.stop="moveStep(i, 1)">↓</button>
                   <button class="btn btn--danger btn--small" @click.stop="deleteStep(step)">Supprimer</button>
                 </div>
               </div>
@@ -299,6 +364,49 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
         />
         <button v-else class="btn btn--primary add-step" @click="openStepEditor('new')">Ajouter une étape</button>
       </section>
+
+      <section
+        class="photos"
+        :class="{ 'is-dragging': dragging }"
+        @dragover.prevent="dragging = true"
+        @dragleave.self="dragging = false"
+        @drop.prevent="onDrop"
+      >
+        <h2>Photos</h2>
+        <p class="photos-intro">
+          Glisse tes photos ici ou choisis-les. Celles qui ont une position GPS ou une date se rangent toutes seules
+          dans la bonne étape.
+        </p>
+        <button class="btn btn--primary" :disabled="upload.running" @click="pickPhotos(null)">Ajouter des photos</button>
+        <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="onFilesChosen">
+
+        <div v-if="upload.total" class="progress" aria-live="polite">
+          <template v-if="upload.running">
+            Envoi en cours : {{ upload.done }} sur {{ upload.total }}
+            <progress :value="upload.done" :max="upload.total" />
+          </template>
+          <template v-else>
+            {{ upload.total - upload.failed.length }} photo{{ upload.total - upload.failed.length > 1 ? 's' : '' }} ajoutée{{ upload.total - upload.failed.length > 1 ? 's' : '' }}.
+          </template>
+          <ul v-if="upload.failed.length" class="error">
+            <li v-for="f in upload.failed" :key="f">{{ f }}</li>
+          </ul>
+        </div>
+
+        <template v-if="photosOf(null).length">
+          <h3>Sans étape</h3>
+          <ul class="grid">
+            <li v-for="ph in photosOf(null)" :key="ph.id">
+              <button class="thumb" @click="openPhoto(ph.id)">
+                <img :src="photoUrl(ph)" :alt="ph.caption ?? 'Photo du voyage'" loading="lazy">
+              </button>
+            </li>
+          </ul>
+        </template>
+        <p v-else-if="photos.length" class="photos-all-sorted">
+          Tes {{ photos.length }} photos sont rangées dans les étapes.
+        </p>
+      </section>
     </div>
 
     <div class="map-stage">
@@ -309,11 +417,24 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
         :picking="stepEditor !== null"
         :picked="pickedForMap"
         :active-step-id="activeStepId"
+        :photos="photos"
         @pick="picked = $event"
         @select="selectStep"
+        @open-photo="openPhoto"
       />
       <p v-if="stepEditor !== null" class="pick-hint">Clique sur la carte pour placer l’étape</p>
     </div>
+    <PhotoViewer
+      v-if="viewerIndex !== null && photos[viewerIndex]"
+      :photos="photos"
+      :index="viewerIndex"
+      :steps="trip.steps"
+      :cover-photo-id="trip.coverPhotoId"
+      @close="viewerIndex = null"
+      @navigate="viewerIndex = $event"
+      @changed="refresh()"
+      @set-cover="setCover"
+    />
   </main>
 
   <main v-else class="missing">
@@ -414,6 +535,33 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
 
 .step-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.6rem; margin-left: -0.6rem; }
 .add-step { margin-top: 0.5rem; }
+
+.strip { list-style: none; margin: 0.75rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.thumb {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: var(--shoal);
+}
+.strip .thumb { width: 4.5rem; height: 4.5rem; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s; }
+.thumb:hover img { transform: scale(1.05); }
+.thumb--more { display: grid; place-items: center; color: var(--sand); font-weight: 700; }
+
+.photos { margin-top: 3rem; padding: 1rem; margin-left: -1rem; margin-right: -1rem; border: 1px dashed transparent; border-radius: 10px; }
+.photos.is-dragging { border-color: var(--glow); background: rgb(127 230 211 / 0.05); }
+.photos h2 { font-size: var(--step-2); margin-bottom: 0.5rem; }
+.photos h3 { font-size: var(--step-0); color: var(--mist); margin: 1.5rem 0 0.5rem; }
+.photos-intro { color: var(--mist); margin: 0 0 1rem; max-width: 34rem; }
+.photos-all-sorted { color: var(--mist); margin: 1rem 0 0; }
+.progress { margin-top: 1rem; }
+.progress progress { display: block; width: 100%; max-width: 20rem; margin-top: 0.4rem; accent-color: var(--glow); }
+.progress ul { margin: 0.5rem 0 0; padding-left: 1.2rem; }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.4rem; }
+.grid .thumb { width: 100%; aspect-ratio: 1; }
 
 .pick-hint {
   position: absolute;
