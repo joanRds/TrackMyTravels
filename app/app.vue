@@ -7,7 +7,8 @@ import { fr } from '@nuxt/ui/locale'
   <div class="shell">
     <header class="topbar">
       <NuxtLink to="/" class="wordmark" aria-label="TrackMyTravels, accueil">
-        <span class="long">TrackMyTravels</span><span class="short" aria-hidden="true">TMT</span>
+        <img src="/favicon.svg" alt="" width="32" height="32" class="mark">
+        <span class="long">TrackMy<em>Travels</em></span><span class="short" aria-hidden="true">TMT</span>
       </NuxtLink>
       <nav aria-label="Navigation principale">
         <NuxtLink to="/">Atlas</NuxtLink>
@@ -24,21 +25,24 @@ import { fr } from '@nuxt/ui/locale'
 .shell { min-height: 100dvh; display: flex; flex-direction: column; }
 .topbar {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 2rem;
   padding: 0.9rem 1.5rem;
   position: relative;
   z-index: 2;
 }
 .wordmark {
-  font-family: var(--font-display);
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: Georgia, 'Times New Roman', serif;
   font-size: var(--step-1);
-  font-variation-settings: 'wdth' 85;
   letter-spacing: -0.01em;
-  color: var(--ink);
+  color: #e8d9b0;
   text-decoration: none;
 }
+.wordmark em { font-style: italic; color: #ffd166; }
+.mark { width: 32px; height: 32px; flex: none; }
 .short { display: none; }
 @media (max-width: 420px) { .long { display: none; } .short { display: inline; } }
 nav { display: flex; gap: 1.25rem; }

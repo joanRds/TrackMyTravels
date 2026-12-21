@@ -1,3 +1,5 @@
+<p align="center"><img src="public/logo.svg" alt="" width="120"></p>
+
 # TrackMyTravels
 
 Application web auto-hébergée pour suivre ses voyages (carnet de bord des voyages passés et planification des prochains), avec une carte du monde des pays visités.
