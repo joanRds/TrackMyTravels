@@ -11,7 +11,7 @@ async function logout() {
 }
 
 const menu = computed<DropdownMenuItem[][]>(() => [
-  [{ label: user.value?.email ?? '', type: 'label' }],
+  [{ label: user.value?.name ?? '', type: 'label' }],
   [
     { label: 'Mon compte', icon: 'i-lucide-user-round', to: '/compte' },
     ...(user.value?.role === 'admin' ? [{ label: 'Administration', icon: 'i-lucide-users', to: '/admin' }] : []),
