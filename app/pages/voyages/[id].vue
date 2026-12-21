@@ -164,7 +164,21 @@ async function deleteStep(step: Step) {
   await refresh()
 }
 
+// On ne déplace une étape qu'au-dessus ou au-dessous d'une étape qui a la même date d'arrivée
+// (deux étapes sans date peuvent aussi s'échanger : rien ne les départage).
+function canMove(index: number, delta: number) {
+  const other = trip.value?.steps[index + delta]
+  const step = trip.value?.steps[index]
+  return !!other && !!step && (other.arrivalDate ?? null) === (step.arrivalDate ?? null)
+}
+function moveHint(index: number, delta: number) {
+  const other = trip.value?.steps[index + delta]
+  if (!other) return delta < 0 ? 'Première étape' : 'Dernière étape'
+  return canMove(index, delta) ? (delta < 0 ? 'Monter l’étape' : 'Descendre l’étape') : 'Les dates d’arrivée sont différentes : on ne peut pas échanger ces deux étapes'
+}
+
 async function moveStep(index: number, delta: number) {
+  if (!canMove(index, delta)) return
   if (!trip.value) return
   const ids = trip.value.steps.map((s) => s.id)
   const [moved] = ids.splice(index, 1)
@@ -334,6 +348,28 @@ async function setCover(photoId: string) {
 
             <article v-else class="step" :class="{ 'is-active': activeStepId === step.id }" @click="activeStepId = step.id">
               <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+              <div v-if="trip.steps.length > 1" class="reorder" role="group" :aria-label="`Déplacer l’étape ${step.name}`">
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  icon="i-lucide-chevron-up"
+                  :aria-label="moveHint(i, -1)"
+                  :title="moveHint(i, -1)"
+                  :disabled="!canMove(i, -1)"
+                  @click.stop="moveStep(i, -1)"
+                />
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  icon="i-lucide-chevron-down"
+                  :aria-label="moveHint(i, 1)"
+                  :title="moveHint(i, 1)"
+                  :disabled="!canMove(i, 1)"
+                  @click.stop="moveStep(i, 1)"
+                />
+              </div>
               <div class="step-body">
                 <h3>{{ step.name }}</h3>
                 <p class="step-meta">
@@ -421,8 +457,6 @@ async function setCover(photoId: string) {
                   <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-image-plus" label="Photos" @click.stop="pickPhotos(step.id)" />
                   <UButton v-if="trip.status !== 'done' && placeFormOpen !== step.id" color="neutral" variant="ghost" size="xs" icon="i-lucide-list-plus" label="Lieu à voir" @click.stop="openPlaceForm(step.id)" />
                   <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-pencil" label="Modifier" @click.stop="openStepEditor(step.id)" />
-                  <UButton v-if="i > 0" color="neutral" variant="ghost" size="xs" icon="i-lucide-arrow-up" aria-label="Monter l’étape" @click.stop="moveStep(i, -1)" />
-                  <UButton v-if="i < trip.steps.length - 1" color="neutral" variant="ghost" size="xs" icon="i-lucide-arrow-down" aria-label="Descendre l’étape" @click.stop="moveStep(i, 1)" />
                   <UButton color="error" variant="ghost" size="xs" icon="i-lucide-trash-2" aria-label="Supprimer l’étape" @click.stop="deleteStep(step)" />
                 </div>
               </div>
@@ -588,10 +622,11 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
 .leg-icon { color: var(--gold); width: 1.15rem; height: 1.15rem; filter: drop-shadow(0 0 3px rgb(255 209 102 / 0.5)); }
 
 .step {
+  position: relative;
   display: grid;
   grid-template-columns: 2rem 1fr;
   gap: 0.75rem;
-  padding: 0.75rem 0.75rem 0.75rem 0;
+  padding: 0.75rem 2.4rem 0.75rem 0;
   border-radius: 8px;
 }
 .step.is-active { background: rgb(127 230 211 / 0.06); }
@@ -630,6 +665,7 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
 .places li.done .place-check :deep(label) { text-decoration: line-through; text-decoration-color: var(--glow); color: var(--mist); }
 .add-place { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 
+.reorder { position: absolute; top: 0.35rem; right: 0.35rem; display: flex; flex-direction: column; gap: 0.1rem; }
 .step-actions { display: flex; flex-wrap: wrap; gap: 0.1rem; margin-top: 0.6rem; margin-left: -0.5rem; }
 .add-step { margin-top: 0.5rem; }
 
