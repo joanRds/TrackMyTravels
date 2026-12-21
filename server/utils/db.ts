@@ -7,7 +7,7 @@ let _db: ReturnType<typeof drizzle<typeof schema>> | undefined
 export function useDb() {
   if (!_db) {
     const { databaseUrl } = useRuntimeConfig()
-    _db = drizzle(postgres(databaseUrl), { schema })
+    _db = drizzle(postgres(databaseUrl, { onnotice: () => {} }), { schema })
   }
   return _db
 }

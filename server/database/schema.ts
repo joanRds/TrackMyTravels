@@ -1,10 +1,124 @@
-import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import {
+  boolean,
+  char,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
 
-// Toutes les données de l'app porteront un user_id vers cette table,
-// pour pouvoir ajouter des comptes plus tard sans migration lourde.
+// Toutes les données portent un user_id vers cette table, pour pouvoir
+// ajouter des comptes plus tard sans migration lourde.
 // Pour l'instant, un seul utilisateur « par défaut » est créé au démarrage.
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+const userId = () =>
+  uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' })
+
+// « prévu » : voyage planifié ; « terminé » : voyage effectué (carnet de bord).
+export const tripStatus = pgEnum('trip_status', ['planned', 'done'])
+
+export const trips = pgTable(
+  'trips',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: userId(),
+    title: text('title').notNull(),
+    description: text('description'),
+    status: tripStatus('status').notNull().default('planned'),
+    startDate: date('start_date'),
+    endDate: date('end_date'),
+    coverPhotoId: uuid('cover_photo_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('trips_user_idx').on(t.userId)],
+)
+
+// Étape d'un voyage : une ville ou un lieu, dans l'ordre du parcours.
+export const steps = pgTable(
+  'steps',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: userId(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull().default(0),
+    name: text('name').notNull(),
+    countryCode: char('country_code', { length: 2 }), // ISO 3166-1 alpha-2
+    lat: doublePrecision('lat'),
+    lng: doublePrecision('lng'),
+    arrivalDate: date('arrival_date'),
+    departureDate: date('departure_date'),
+    accommodationName: text('accommodation_name'),
+    accommodationAddress: text('accommodation_address'),
+    notes: text('notes'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('steps_trip_idx').on(t.tripId)],
+)
+
+export const placeKind = pgEnum('place_kind', ['visit', 'restaurant', 'activity', 'other'])
+
+// Lieu à voir / à faire pendant une étape, coché une fois fait.
+export const places = pgTable(
+  'places',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: userId(),
+    stepId: uuid('step_id')
+      .notNull()
+      .references(() => steps.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    kind: placeKind('kind').notNull().default('visit'),
+    done: boolean('done').notNull().default(false),
+    notes: text('notes'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('places_step_idx').on(t.stepId)],
+)
+
+// Photo rattachée à un voyage, et éventuellement à une étape précise.
+export const photos = pgTable(
+  'photos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: userId(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    stepId: uuid('step_id').references(() => steps.id, { onDelete: 'set null' }),
+    fileName: text('file_name').notNull(),
+    caption: text('caption'),
+    width: integer('width'),
+    height: integer('height'),
+    takenAt: timestamp('taken_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('photos_trip_idx').on(t.tripId)],
+)
+
+// Pays cochés à la main (anciens voyages non saisis en détail).
+// Les pays des voyages terminés sont ajoutés automatiquement à l'affichage.
+export const visitedCountries = pgTable(
+  'visited_countries',
+  {
+    userId: userId(),
+    countryCode: char('country_code', { length: 2 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.countryCode] })],
+)
