@@ -7,11 +7,15 @@
     "build": "nuxt build",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "drizzle-orm": "^0.45.4",
+    "maplibre-gl": "^6.23.0",
     "nuxt": "^4.7.1",
     "postgres": "^4.3.0",
     "vue": "^3.5.48",
@@ -19,6 +23,7 @@
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.11",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vue-tsc": "^3.4.4"
   }
 }

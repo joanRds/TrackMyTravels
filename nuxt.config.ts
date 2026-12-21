@@ -2,11 +2,15 @@
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   devtools: { enabled: true },
+  css: ['~/assets/css/main.css', 'maplibre-gl/dist/maplibre-gl.css'],
   app: {
     head: {
       htmlAttrs: { lang: 'fr' },
       title: 'FollowMyTravels',
-      meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'theme-color', content: '#071c23' },
+      ],
     },
   },
   runtimeConfig: {
