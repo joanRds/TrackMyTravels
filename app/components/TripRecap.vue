@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import type { CountryCollection } from '~/composables/useCountries'
+import type { TripDetail } from '~/composables/useTravel'
+
+const props = defineProps<{ trip: TripDetail; shapes: CountryCollection | null | undefined }>()
+const open = defineModel<boolean>('open', { default: false })
+
+const loading = ref(false)
+const error = ref('')
+const blob = shallowRef<Blob | null>(null)
+const url = ref('')
+const canShare = ref(false)
+
+async function generate() {
+  if (!props.shapes) return
+  loading.value = true
+  error.value = ''
+  try {
+    const { renderTripRecap } = await import('~/utils/tripRecap')
+    blob.value = await renderTripRecap(props.trip, props.shapes)
+    if (url.value) URL.revokeObjectURL(url.value)
+    url.value = URL.createObjectURL(blob.value)
+  } catch {
+    error.value = 'L’image n’a pas pu être créée. Réessaie dans un instant.'
+  } finally {
+    loading.value = false
+  }
+}
+
+watch(open, async (v) => {
+  if (!v) return
+  await generate()
+  const { recapFileName } = await import('~/utils/tripRecap')
+  const file = new File([blob.value!], recapFileName(props.trip.title), { type: 'image/png' })
+  canShare.value = !!navigator.canShare?.({ files: [file] })
+})
+onBeforeUnmount(() => url.value && URL.revokeObjectURL(url.value))
+
+async function fileName() {
+  return (await import('~/utils/tripRecap')).recapFileName(props.trip.title)
+}
+
+async function download() {
+  if (!blob.value) return
+  const a = document.createElement('a')
+  a.href = url.value
+  a.download = await fileName()
+  a.click()
+}
+
+async function share() {
+  if (!blob.value) return
+  const file = new File([blob.value], await fileName(), { type: 'image/png' })
+  try {
+    await navigator.share({ files: [file], title: props.trip.title })
+  } catch {
+    // Partage annulé : rien à faire.
+  }
+}
+</script>
+
+<template>
+  <UModal v-model:open="open" title="Récapitulatif du voyage" description="Une image verticale, au format story, à enregistrer ou à partager." :ui="{ content: 'max-w-md' }">
+    <template #body>
+      <div class="preview">
+        <img v-if="url" :src="url" :alt="`Récapitulatif de ${trip.title}`" class="story">
+        <div v-else-if="error" class="state">{{ error }}</div>
+        <div v-else class="state"><UIcon name="i-lucide-loader-circle" class="spin" /> Création de l’image…</div>
+      </div>
+    </template>
+    <template #footer>
+      <UButton icon="i-lucide-download" label="Télécharger" :disabled="!blob" @click="download" />
+      <UButton v-if="canShare" color="neutral" variant="outline" icon="i-lucide-share-2" label="Partager" :disabled="!blob" @click="share" />
+      <UButton v-if="error" color="neutral" variant="outline" label="Réessayer" @click="generate" />
+      <UButton color="neutral" variant="ghost" label="Fermer" @click="open = false" />
+    </template>
+  </UModal>
+</template>
+
+<style scoped>
+.preview { display: grid; place-items: center; }
+.story { width: min(100%, 22rem); aspect-ratio: 9 / 16; border-radius: 12px; box-shadow: 0 8px 30px rgb(0 0 0 / 0.45); }
+.state { aspect-ratio: 9 / 16; width: min(100%, 22rem); display: grid; place-items: center; color: var(--mist); text-align: center; padding: 1rem; }
+.spin { animation: spin 1s linear infinite; margin-right: 0.4rem; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+</style>

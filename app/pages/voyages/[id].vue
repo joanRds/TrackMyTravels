@@ -34,6 +34,7 @@ const countries = computed(() =>
 const countryName = (code: string | null) => (code ? countries.value.find((c) => c.code === code)?.name ?? code : '')
 
 // --- Voyage ---
+const recapOpen = ref(false)
 const editingTrip = ref(false)
 const tripForm = ref<TripForm>({ title: '', status: 'planned', startDate: '', endDate: '', description: '' })
 const confirm = useConfirm()
@@ -282,7 +283,10 @@ async function setCover(photoId: string) {
             label="Marquer comme terminé"
             @click="saveTrip({ status: 'done' })"
           />
-          <UButton v-else color="neutral" variant="outline" icon="i-lucide-calendar-clock" label="Repasser en prévu" @click="saveTrip({ status: 'planned' })" />
+          <template v-else>
+            <UButton color="neutral" variant="outline" icon="i-lucide-image-down" label="Exporter le récapitulatif" @click="recapOpen = true" />
+            <UButton color="neutral" variant="outline" icon="i-lucide-calendar-clock" label="Repasser en prévu" @click="saveTrip({ status: 'planned' })" />
+          </template>
           <UButton color="error" variant="ghost" icon="i-lucide-trash-2" label="Supprimer" @click="deleteTrip" />
         </div>
       </header>
@@ -440,6 +444,8 @@ async function setCover(photoId: string) {
         />
         <UButton v-else icon="i-lucide-plus" label="Ajouter une étape" class="add-step" @click="openStepEditor('new')" />
       </section>
+
+      <TripRecap v-if="trip.status === 'done'" v-model:open="recapOpen" :trip="trip" :shapes="shapes" />
 
       <TripBudget
         :trip-id="trip.id"
