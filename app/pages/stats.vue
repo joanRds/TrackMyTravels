@@ -230,7 +230,6 @@ const dashSvg = (mode: string) => {
           <li v-for="code in countriesSorted" :key="code">
             <span :class="`fi fi-${code.toLowerCase()}`" aria-hidden="true" />
             <span>{{ nameOf(code) }}</span>
-            <span v-if="(stats.tripsPerCountry[code] ?? 0) > 1" class="times">{{ stats.tripsPerCountry[code] }} voyages</span>
           </li>
         </ul>
       </section>
@@ -318,7 +317,6 @@ h2 { font-size: var(--step-1); margin-bottom: 1.25rem; }
 .flags { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.6rem 1.25rem; }
 .flags li { display: flex; align-items: center; gap: 0.6rem; }
 .fi { width: 1.6em; line-height: 1.2em; border-radius: 2px; box-shadow: 0 0 0 1px rgb(241 233 216 / 0.15); flex: none; }
-.times { color: var(--mist); font-size: var(--step--1); }
 
 @media (max-width: 860px) {
   .band { grid-template-columns: 1fr; }
