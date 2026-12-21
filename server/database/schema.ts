@@ -179,6 +179,17 @@ export const visitedCountries = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.countryCode] })],
 )
 
+// Bases du voyageur (aéroports de départ, ville où il habite…) : elles ne comptent pas dans le « pays le plus visité ».
+export const bases = pgTable('bases', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: userId(),
+  name: text('name').notNull(),
+  countryCode: char('country_code', { length: 2 }),
+  lat: doublePrecision('lat'),
+  lng: doublePrecision('lng'),
+  createdAt: createdAt(),
+})
+
 export interface StepWeather {
   // observed : relevés réels des dates ; normal : moyenne des années précédentes (voyage à venir ou trop récent)
   kind: 'observed' | 'normal'

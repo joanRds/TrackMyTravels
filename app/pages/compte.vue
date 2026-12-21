@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import 'flag-icons/css/flag-icons.min.css'
 useHead({ title: 'Mon compte · TrackMyTravels' })
 const { user, fetch: refreshSession, clear } = useUserSession()
 const toast = useToast()
@@ -16,6 +17,33 @@ async function saveName() {
   } finally {
     savingName.value = false
   }
+}
+
+// --- Mes bases ---
+interface Base { id: string; name: string; countryCode: string | null; lat: number | null; lng: number | null }
+interface BaseSuggestion { name: string; countryCode: string | null; lat: number | null; lng: number | null; count: number }
+const { data: baseData, refresh: refreshBases } = await useFetch<{ bases: Base[]; suggestions: BaseSuggestion[] }>('/api/bases', {
+  default: () => ({ bases: [], suggestions: [] }),
+})
+const { data: shapes } = useCountryShapes()
+const countryList = computed(() =>
+  (shapes.value?.features ?? [])
+    .map((f) => ({ code: f.properties.code, name: f.properties.name }))
+    .filter((c, i, all) => all.findIndex((x) => x.code === c.code) === i),
+)
+const baseQuery = ref('')
+async function addBase(b: { name: string; countryCode: string | null; lat: number | null; lng: number | null }) {
+  try {
+    await $fetch('/api/bases', { method: 'POST', body: { name: b.name, countryCode: b.countryCode, lat: b.lat, lng: b.lng } })
+    baseQuery.value = ''
+    await refreshBases()
+  } catch (e) {
+    toast.add({ title: apiError(e, 'La base n’a pas été ajoutée'), icon: 'i-lucide-circle-alert', color: 'error' })
+  }
+}
+async function removeBase(b: Base) {
+  await $fetch(`/api/bases/${b.id}`, { method: 'DELETE' })
+  await refreshBases()
 }
 
 const pw = reactive({ current: '', password: '' })
@@ -102,6 +130,40 @@ async function logout() {
     </section>
 
     <section>
+      <h2>Mes bases</h2>
+      <p class="hint">
+        Les lieux d’où tu pars et où tu reviens (ton aéroport de départ, ta ville). Ils ne comptent pas dans le « pays le plus visité » ni dans le record du voyage
+        avec le plus de pays. Leur pays reste visité sur l’atlas et dans ta liste, et les kilomètres parcourus ne changent pas.
+      </p>
+      <ul v-if="baseData.bases.length" class="bases">
+        <li v-for="b in baseData.bases" :key="b.id">
+          <span v-if="b.countryCode" :class="`fi fi-${b.countryCode.toLowerCase()}`" class="flag" aria-hidden="true" />
+          <span class="grow">{{ b.name }}</span>
+          <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="`Retirer la base ${b.name}`" @click="removeBase(b)" />
+        </li>
+      </ul>
+      <p v-else class="hint">Aucune base pour l’instant.</p>
+      <div v-if="baseData.suggestions.length" class="suggest">
+        <p class="hint">Souvent en première ou dernière étape de tes voyages :</p>
+        <div class="chips">
+          <UButton
+            v-for="s in baseData.suggestions"
+            :key="s.name"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            icon="i-lucide-plus"
+            :label="`${s.name} (${s.count} voyages)`"
+            @click="addBase(s)"
+          />
+        </div>
+      </div>
+      <UFormField label="Ajouter une base">
+        <PlaceSearch v-model="baseQuery" :countries="countryList" @choose="addBase({ name: $event.name, countryCode: $event.countryCode, lat: $event.lat, lng: $event.lng })" />
+      </UFormField>
+    </section>
+
+    <section>
       <h2>Mot de passe</h2>
       <form class="form" @submit.prevent="savePassword">
         <input type="email" :value="user?.email" autocomplete="username" hidden readonly>
@@ -153,4 +215,9 @@ section { border-top: 1px solid var(--shoal); padding: 1.5rem 0; }
 h2 { font-size: var(--step-1); margin-bottom: 1rem; }
 .hint { color: var(--mist); font-size: var(--step--1); margin: 0 0 1rem; }
 .mt { margin-top: 1rem; }
+.bases { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.bases li { display: flex; align-items: center; gap: 0.6rem; }
+.bases .flag { width: 1.4em; line-height: 1em; border-radius: 2px; flex: none; }
+.suggest { margin: 0 0 1rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 </style>

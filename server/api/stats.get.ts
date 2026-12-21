@@ -30,6 +30,7 @@ export default defineEventHandler(async (event) => {
     .select({ code: schema.visitedCountries.countryCode })
     .from(schema.visitedCountries)
     .where(eq(schema.visitedCountries.userId, userId))
+  const bases = await db.select().from(schema.bases).where(eq(schema.bases.userId, userId))
   const [photoRow] = await db.select({ n: count() }).from(schema.photos).where(eq(schema.photos.userId, userId))
 
   const done = trips.filter((t) => t.status === 'done')
@@ -40,6 +41,14 @@ export default defineEventHandler(async (event) => {
   for (const t of done) {
     for (const code of new Set(stepsOf(t.id).map((s) => s.countryCode).filter(Boolean) as string[])) {
       tripsPerCountry.set(code, (tripsPerCountry.get(code) ?? 0) + 1)
+    }
+  }
+  // Classements : un pays ne compte pour un voyage que s'il y a une étape hors des bases
+  // (les aéroports de départ ne font pas du pays de départ un « pays le plus visité »).
+  const rankedPerCountry = new Map<string, number>()
+  for (const t of done) {
+    for (const code of new Set(stepsOf(t.id).filter((s) => !isBaseStep(s, bases)).map((s) => s.countryCode).filter(Boolean) as string[])) {
+      rankedPerCountry.set(code, (rankedPerCountry.get(code) ?? 0) + 1)
     }
   }
   const visitedCountries = [...new Set([...manual.map((m) => m.code), ...tripsPerCountry.keys()])]
@@ -70,7 +79,7 @@ export default defineEventHandler(async (event) => {
       km += d
     }
     totalKm += km
-    const countries = new Set(stepsOf(t.id).map((s) => s.countryCode).filter(Boolean))
+    const countries = new Set(stepsOf(t.id).filter((s) => !isBaseStep(s, bases)).map((s) => s.countryCode).filter(Boolean))
     const days = t.startDate && t.endDate ? daysBetween(t.startDate, t.endDate) : null
     return { id: t.id, title: t.title, startDate: t.startDate, countries: countries.size, days, km: Math.round(km) }
   })
@@ -96,7 +105,7 @@ export default defineEventHandler(async (event) => {
   const pick = (cmp: (a: (typeof located)[0], b: (typeof located)[0]) => number) =>
     located.length ? (({ name, lat, lng, countryCode }) => ({ name, lat, lng, countryCode }))([...located].sort(cmp)[0]!) : null
 
-  const mostVisited = [...tripsPerCountry.entries()].sort((a, b) => b[1] - a[1])[0]
+  const mostVisited = [...rankedPerCountry.entries()].sort((a, b) => b[1] - a[1])[0]
 
   const today = new Date().toISOString().slice(0, 10)
   const next = trips
