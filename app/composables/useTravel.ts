@@ -1,3 +1,5 @@
+import type { ExpenseCategory } from '~~/shared/utils/currencies'
+
 export type Transport = 'plane' | 'train' | 'bus' | 'car' | 'boat' | 'bike' | 'walk' | 'other'
 export type PlaceKind = 'visit' | 'restaurant' | 'activity' | 'other'
 
@@ -8,6 +10,31 @@ export interface Place {
   kind: PlaceKind
   done: boolean
   notes: string | null
+}
+
+export interface StepWeather {
+  kind: 'observed' | 'normal'
+  tMin: number
+  tMax: number
+  rainMm: number
+  rainyDays: number
+  days: number
+  code: number
+  from: string
+  to: string
+}
+
+export interface Expense {
+  id: string
+  tripId: string
+  stepId: string | null
+  label: string
+  category: ExpenseCategory
+  amount: number
+  currency: string
+  rateToEur: number
+  amountEur: number
+  spentOn: string | null
 }
 
 export interface Step {
@@ -24,6 +51,9 @@ export interface Step {
   accommodationName: string | null
   accommodationAddress: string | null
   notes: string | null
+  journal: string | null
+  mood: number | null
+  weather: StepWeather | null
   places: Place[]
 }
 
@@ -51,11 +81,13 @@ export interface Trip {
   startDate: string | null
   endDate: string | null
   coverPhotoId: string | null
+  budgetEur: number | null
 }
 
 export interface TripDetail extends Trip {
   steps: Step[]
   photos: Photo[]
+  expenses: Expense[]
 }
 
 export interface TripSummary extends Trip {
@@ -117,3 +149,25 @@ const dateTimeFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'l
 export function formatPhotoDate(d: string | null) {
   return d ? dateTimeFmt.format(new Date(d)) : ''
 }
+
+export const moodLabels = ['Pas terrible', 'Bof', 'Bien', 'Très bien', 'Génial'] as const
+
+// Icône d'après le code météo WMO (Open-Meteo).
+export function weatherIcon(code: number) {
+  if (code <= 1) return 'i-lucide-sun'
+  if (code === 2) return 'i-lucide-cloud-sun'
+  if (code === 3) return 'i-lucide-cloud'
+  if (code === 45 || code === 48) return 'i-lucide-cloud-fog'
+  if (code >= 95) return 'i-lucide-cloud-lightning'
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'i-lucide-snowflake'
+  return 'i-lucide-cloud-rain'
+}
+
+export function weatherSummary(w: StepWeather) {
+  const temps = w.tMin === w.tMax ? `${Math.round(w.tMax)} °C` : `${Math.round(w.tMin)} à ${Math.round(w.tMax)} °C`
+  const rain = w.rainyDays === 0 ? 'pas de pluie' : `pluie ${w.rainyDays} jour${w.rainyDays > 1 ? 's' : ''} sur ${w.days}`
+  return `${temps}, ${rain}`
+}
+
+export const formatMoney = (n: number, currency = 'EUR') =>
+  new Intl.NumberFormat('fr-FR', { style: 'currency', currency, maximumFractionDigits: n % 1 === 0 ? 0 : 2 }).format(n)

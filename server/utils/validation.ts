@@ -24,6 +24,7 @@ export const tripInput = z.object({
   startDate: optionalDate,
   endDate: optionalDate,
   coverPhotoId: z.string().uuid().nullish(),
+  budgetEur: z.number().min(0).max(1e9).nullish(),
 })
 
 export const stepInput = z.object({
@@ -42,6 +43,27 @@ export const stepInput = z.object({
   accommodationName: optionalText,
   accommodationAddress: optionalText,
   notes: optionalText,
+  journal: z
+    .string()
+    .trim()
+    .max(20000, 'Le journal est trop long (20 000 caractères au plus)')
+    .nullish()
+    .transform((v) => (v ? v : null)),
+  mood: z.number().int().min(1, 'L’humeur va de 1 à 5').max(5, 'L’humeur va de 1 à 5').nullish(),
+})
+
+export const expenseInput = z.object({
+  label: z.string().trim().min(1, 'Décris la dépense').max(200),
+  category: z.enum(['lodging', 'transport', 'food', 'activity', 'shopping', 'other']).optional(),
+  amount: z.number({ error: 'Indique un montant' }).positive('Le montant doit être supérieur à zéro').max(1e9),
+  currency: z
+    .string()
+    .regex(/^[A-Za-z]{3}$/, 'Monnaie invalide')
+    .transform((v) => v.toUpperCase())
+    .optional(),
+  rateToEur: z.number().positive('Le taux doit être supérieur à zéro').max(1e9).optional(),
+  spentOn: optionalDate,
+  stepId: z.string().uuid().nullish(),
 })
 
 export const placeInput = z.object({

@@ -5,7 +5,10 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
+  numeric,
   pgEnum,
+  smallint,
   pgTable,
   primaryKey,
   text,
@@ -62,6 +65,8 @@ export const trips = pgTable(
     status: tripStatus('status').notNull().default('planned'),
     startDate: date('start_date'),
     endDate: date('end_date'),
+    // Budget prévu en euros (facultatif), à comparer aux dépenses.
+    budgetEur: numeric('budget_eur', { precision: 12, scale: 2, mode: 'number' }),
     coverPhotoId: uuid('cover_photo_id'),
     createdAt: createdAt(),
   },
@@ -100,6 +105,11 @@ export const steps = pgTable(
     accommodationName: text('accommodation_name'),
     accommodationAddress: text('accommodation_address'),
     notes: text('notes'),
+    // Journal de l'étape (texte simple) et humeur de 1 (bof) à 5 (génial).
+    journal: text('journal'),
+    mood: smallint('mood'),
+    // Météo du lieu pendant le séjour, voir server/utils/weather.ts.
+    weather: jsonb('weather').$type<StepWeather>(),
     createdAt: createdAt(),
   },
   (t) => [index('steps_trip_idx').on(t.tripId)],
@@ -159,4 +169,43 @@ export const visitedCountries = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.countryCode] })],
+)
+
+export interface StepWeather {
+  // observed : relevés réels des dates ; normal : moyenne des années précédentes (voyage à venir ou trop récent)
+  kind: 'observed' | 'normal'
+  tMin: number
+  tMax: number
+  rainMm: number
+  rainyDays: number
+  days: number
+  // Code météo WMO du jour le plus fréquent, pour choisir l'icône.
+  code: number
+  from: string
+  to: string
+}
+
+export const expenseCategory = pgEnum('expense_category', ['lodging', 'transport', 'food', 'activity', 'shopping', 'other'])
+
+// Dépense d'un voyage, saisie dans sa monnaie ; amountEur est le montant converti avec rateToEur.
+export const expenses = pgTable(
+  'expenses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: userId(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    stepId: uuid('step_id').references(() => steps.id, { onDelete: 'set null' }),
+    label: text('label').notNull(),
+    category: expenseCategory('category').notNull().default('other'),
+    amount: numeric('amount', { precision: 12, scale: 2, mode: 'number' }).notNull(),
+    currency: char('currency', { length: 3 }).notNull().default('EUR'),
+    // 1 unité de la monnaie = rateToEur euros
+    rateToEur: numeric('rate_to_eur', { precision: 18, scale: 8, mode: 'number' }).notNull().default(1),
+    amountEur: numeric('amount_eur', { precision: 12, scale: 2, mode: 'number' }).notNull(),
+    spentOn: date('spent_on'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('expenses_trip_idx').on(t.tripId)],
 )

@@ -14,6 +14,8 @@ export default defineEventHandler(async (event) => {
     .insert(schema.steps)
     .values({ ...input, userId, tripId: trip.id, position: (last?.pos ?? -1) + 1 })
     .returning()
+  // Météo du lieu et des dates ; si le service ne répond pas, l'étape est quand même créée.
+  const withWeather = await refreshStepWeather(event, step!.id)
   setResponseStatus(event, 201)
-  return { ...step, places: [] }
+  return { ...(withWeather ?? step), places: [] }
 })

@@ -43,13 +43,17 @@ export async function seedDemoData() {
   if ((row?.n ?? 0) > 0) return
 
   async function trip(
-    data: { title: string; description: string; status: 'planned' | 'done'; startDate: string; endDate: string },
-    steps: Array<{ name: string; countryCode: string; lat: number; lng: number; transport: 'plane' | 'train' | 'bus' | 'car' | 'boat'; arrivalDate?: string; departureDate?: string; accommodationName?: string; places?: string[]; photo?: keyof typeof photos }>,
+    data: { title: string; description: string; status: 'planned' | 'done'; startDate: string; endDate: string; budgetEur?: number },
+    steps: Array<{ name: string; countryCode: string; lat: number; lng: number; transport: 'plane' | 'train' | 'bus' | 'car' | 'boat'; arrivalDate?: string; departureDate?: string; accommodationName?: string; places?: string[]; photo?: keyof typeof photos; journal?: string; mood?: number }>,
+    costs: Array<{ label: string; category: 'lodging' | 'transport' | 'food' | 'activity' | 'shopping' | 'other'; amount: number; currency?: string; perEuro?: number; step?: string; on?: string }> = [],
   ) {
     const [t] = await db.insert(schema.trips).values({ ...data, userId }).returning()
+    const stepIds = new Map<string, string>()
     for (const [position, s] of steps.entries()) {
       const { places, photo, ...step } = s
       const [created] = await db.insert(schema.steps).values({ ...step, userId, tripId: t!.id, position }).returning()
+      stepIds.set(s.name, created!.id)
+      weatherQueue.push(created!.id)
       for (const name of places ?? []) {
         await db.insert(schema.places).values({ userId, stepId: created!.id, name, done: data.status === 'done' })
       }
@@ -65,34 +69,74 @@ export async function seedDemoData() {
         }
       }
     }
+    for (const c of costs) {
+      const rateToEur = c.perEuro ? +(1 / c.perEuro).toFixed(8) : 1
+      await db.insert(schema.expenses).values({
+        userId,
+        tripId: t!.id,
+        stepId: c.step ? stepIds.get(c.step) : null,
+        label: c.label,
+        category: c.category,
+        amount: c.amount,
+        currency: c.currency ?? 'EUR',
+        rateToEur,
+        amountEur: Math.round(c.amount * rateToEur * 100) / 100,
+        spentOn: c.on ?? null,
+      })
+    }
   }
+  const weatherQueue: string[] = []
 
   await trip(
-    { title: 'Norvège jusqu’au cap Nord', description: 'Trois semaines vers le nord, des fjords au soleil de minuit.', status: 'done', startDate: '2024-07-05', endDate: '2024-07-26' },
+    { title: 'Norvège jusqu’au cap Nord', description: 'Trois semaines vers le nord, des fjords au soleil de minuit.', status: 'done', startDate: '2024-07-05', endDate: '2024-07-26', budgetEur: 2400 },
     [
-      { name: 'Oslo', countryCode: 'NO', lat: 59.91, lng: 10.75, transport: 'plane', accommodationName: 'Hôtel Bondeheimen' },
-      { name: 'Bergen', countryCode: 'NO', lat: 60.39, lng: 5.32, transport: 'train', places: ['Bryggen', 'Mont Fløyen'], photo: 'fjord' },
-      { name: 'Lofoten', countryCode: 'NO', lat: 68.2, lng: 13.6, transport: 'boat', places: ['Reine'] },
-      { name: 'Cap Nord', countryCode: 'NO', lat: 71.17, lng: 25.78, transport: 'car', photo: 'north' },
-      { name: 'Rovaniemi', countryCode: 'FI', lat: 66.5, lng: 25.73, transport: 'bus' },
+      { name: 'Oslo', countryCode: 'NO', lat: 59.91, lng: 10.75, transport: 'plane', arrivalDate: '2024-07-05', departureDate: '2024-07-07', accommodationName: 'Hôtel Bondeheimen', mood: 3, journal: 'Arrivée tard, balade au bord du fjord et premier vrai repas norvégien. Tout est cher, on prend vite le pli.' },
+      { name: 'Bergen', countryCode: 'NO', lat: 60.39, lng: 5.32, transport: 'train', arrivalDate: '2024-07-07', departureDate: '2024-07-10', places: ['Bryggen', 'Mont Fløyen'], photo: 'fjord', mood: 4, journal: 'Sept heures de train magnifiques entre montagnes et lacs.\nIl a plu presque tout le séjour, mais la vue depuis le Fløyen valait largement le détour.\nDîner de poisson sur le port, le meilleur du voyage.' },
+      { name: 'Lofoten', countryCode: 'NO', lat: 68.2, lng: 13.6, transport: 'boat', arrivalDate: '2024-07-12', departureDate: '2024-07-16', places: ['Reine'], mood: 5, journal: 'Le soleil ne se couche jamais : on a marché jusqu’à une heure du matin sans s’en rendre compte.' },
+      { name: 'Cap Nord', countryCode: 'NO', lat: 71.17, lng: 25.78, transport: 'car', arrivalDate: '2024-07-18', departureDate: '2024-07-19', photo: 'north', mood: 4 },
+      { name: 'Rovaniemi', countryCode: 'FI', lat: 66.5, lng: 25.73, transport: 'bus', arrivalDate: '2024-07-21', departureDate: '2024-07-23' },
+    ],
+    [
+      { label: 'Vols Paris - Oslo', category: 'transport', amount: 238, on: '2024-06-01' },
+      { label: 'Hôtel Bondeheimen', category: 'lodging', amount: 1450, currency: 'NOK', perEuro: 11.6, step: 'Oslo', on: '2024-07-05' },
+      { label: 'Train Oslo - Bergen', category: 'transport', amount: 899, currency: 'NOK', perEuro: 11.6, step: 'Bergen', on: '2024-07-07' },
+      { label: 'Dîner de poisson sur le port', category: 'food', amount: 1180, currency: 'NOK', perEuro: 11.6, step: 'Bergen', on: '2024-07-09' },
+      { label: 'Ferry vers les Lofoten', category: 'transport', amount: 640, currency: 'NOK', perEuro: 11.6, step: 'Lofoten', on: '2024-07-12' },
+      { label: 'Location de voiture, 1 semaine', category: 'transport', amount: 520, step: 'Cap Nord', on: '2024-07-17' },
+      { label: 'Courses pour le pique-nique', category: 'shopping', amount: 74.5, step: 'Lofoten', on: '2024-07-13' },
+      { label: 'Cabane à Reine', category: 'lodging', amount: 390, step: 'Lofoten', on: '2024-07-12' },
     ],
   )
   await trip(
-    { title: 'Rome et Lisbonne', description: 'Deux capitales, une semaine chacune.', status: 'done', startDate: '2025-09-02', endDate: '2025-09-15' },
+    { title: 'Rome et Lisbonne', description: 'Deux capitales, une semaine chacune.', status: 'done', startDate: '2025-09-02', endDate: '2025-09-15', budgetEur: 1500 },
     [
-      { name: 'Rome', countryCode: 'IT', lat: 41.9, lng: 12.5, transport: 'plane', places: ['Colisée', 'Trastevere'], photo: 'dusk' },
-      { name: 'Lisbonne', countryCode: 'PT', lat: 38.72, lng: -9.14, transport: 'plane', places: ['Alfama'] },
+      { name: 'Rome', countryCode: 'IT', lat: 41.9, lng: 12.5, transport: 'plane', arrivalDate: '2025-09-02', departureDate: '2025-09-08', places: ['Colisée', 'Trastevere'], photo: 'dusk', mood: 5, journal: 'Pasta cacio e pepe tous les soirs, glaces à chaque coin de rue. Le Colisée au coucher du soleil, sans la foule.' },
+      { name: 'Lisbonne', countryCode: 'PT', lat: 38.72, lng: -9.14, transport: 'plane', arrivalDate: '2025-09-08', departureDate: '2025-09-15', places: ['Alfama'], mood: 4 },
+    ],
+    [
+      { label: 'Vols Paris - Rome', category: 'transport', amount: 142, on: '2025-07-20' },
+      { label: 'Appartement à Trastevere', category: 'lodging', amount: 640, step: 'Rome', on: '2025-09-02' },
+      { label: 'Visites et musées', category: 'activity', amount: 96, step: 'Rome', on: '2025-09-04' },
+      { label: 'Vol Rome - Lisbonne', category: 'transport', amount: 118, step: 'Lisbonne', on: '2025-09-08' },
+      { label: 'Pastéis de nata et dîners', category: 'food', amount: 215, step: 'Lisbonne', on: '2025-09-12' },
     ],
   )
   await trip(
-    { title: 'Japon au printemps', description: 'Les cerisiers en fleur, de Tokyo à Osaka.', status: 'planned', startDate: '2027-04-02', endDate: '2027-04-16' },
+    { title: 'Japon au printemps', description: 'Les cerisiers en fleur, de Tokyo à Osaka.', status: 'planned', startDate: '2027-04-02', endDate: '2027-04-16', budgetEur: 3500 },
     [
-      { name: 'Tokyo', countryCode: 'JP', lat: 35.68, lng: 139.69, transport: 'plane', accommodationName: 'Hotel Gracery', places: ['Senso-ji', 'Shibuya'], photo: 'spring' },
-      { name: 'Kyoto', countryCode: 'JP', lat: 35.01, lng: 135.77, transport: 'train', places: ['Fushimi Inari'] },
-      { name: 'Nara', countryCode: 'JP', lat: 34.68, lng: 135.83, transport: 'bus' },
-      { name: 'Osaka', countryCode: 'JP', lat: 34.69, lng: 135.5, transport: 'train' },
+      { name: 'Tokyo', countryCode: 'JP', lat: 35.68, lng: 139.69, transport: 'plane', arrivalDate: '2027-04-02', departureDate: '2027-04-06', accommodationName: 'Hotel Gracery', places: ['Senso-ji', 'Shibuya'], photo: 'spring' },
+      { name: 'Kyoto', countryCode: 'JP', lat: 35.01, lng: 135.77, transport: 'train', arrivalDate: '2027-04-06', departureDate: '2027-04-10', places: ['Fushimi Inari'] },
+      { name: 'Nara', countryCode: 'JP', lat: 34.68, lng: 135.83, transport: 'bus', arrivalDate: '2027-04-10', departureDate: '2027-04-11' },
+      { name: 'Osaka', countryCode: 'JP', lat: 34.69, lng: 135.5, transport: 'train', arrivalDate: '2027-04-11', departureDate: '2027-04-16' },
+    ],
+    [
+      { label: 'Vols Paris - Tokyo', category: 'transport', amount: 780 },
+      { label: 'Hotel Gracery, 4 nuits', category: 'lodging', amount: 96000, currency: 'JPY', perEuro: 162.4, step: 'Tokyo' },
+      { label: 'Japan Rail Pass', category: 'transport', amount: 50000, currency: 'JPY', perEuro: 162.4 },
     ],
   )
+  // Météo des étapes en arrière-plan : le démarrage n'attend pas le service.
+  void Promise.allSettled(weatherQueue.map((id) => refreshStepWeather(undefined, id)))
   for (const code of ['FR', 'ES', 'PE', 'MA']) {
     await db.insert(schema.visitedCountries).values({ userId, countryCode: code }).onConflictDoNothing()
   }

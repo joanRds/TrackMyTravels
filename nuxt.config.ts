@@ -30,6 +30,10 @@ export default defineNuxtConfig({
     uploadDir: './data/uploads',
     // Recherche en ligne des petits lieux (OpenStreetMap). Vide pour la désactiver.
     photonUrl: 'https://photon.komoot.io/api/',
+    // Météo des étapes (Open-Meteo, relevés historiques) et taux de change (Frankfurter, BCE).
+    // Vides : ces fonctions sont désactivées et la saisie reste manuelle.
+    weatherUrl: 'https://archive-api.open-meteo.com/v1/archive',
+    ratesUrl: 'https://api.frankfurter.dev/v1',
     // Derrière un proxy (Render, Caddy…), lire l'IP du visiteur dans X-Forwarded-For pour limiter les essais.
     trustProxy: false,
     session: {

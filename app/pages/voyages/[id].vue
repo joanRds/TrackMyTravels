@@ -7,6 +7,9 @@ import {
   photoUrl,
   placeKinds,
   transports,
+  moodLabels,
+  weatherIcon,
+  weatherSummary,
   type Place,
   type PlaceKind,
   type Step,
@@ -114,6 +117,27 @@ async function submitStep(payload: StepPayload) {
     stepError.value = apiError(e, 'L’étape n’a pas pu être enregistrée. Réessaie.')
   } finally {
     saving.value = false
+  }
+}
+
+// Journal : les longs textes sont repliés, un clic les déplie.
+const openJournals = ref(new Set<string>())
+const isLongJournal = (j: string) => j.length > 320 || j.split('\n').length > 5
+function toggleJournal(stepId: string) {
+  const next = new Set(openJournals.value)
+  if (!next.delete(stepId)) next.add(stepId)
+  openJournals.value = next
+}
+
+const canHaveWeather = (s: Step) => s.lat != null && s.lng != null && !!(s.arrivalDate || s.departureDate)
+const weatherLoading = ref<string | null>(null)
+async function refreshWeather(step: Step) {
+  weatherLoading.value = step.id
+  try {
+    await $fetch(`/api/steps/${step.id}/weather`, { method: 'POST' })
+    await refresh()
+  } finally {
+    weatherLoading.value = null
   }
 }
 
@@ -301,10 +325,49 @@ async function setCover(photoId: string) {
                   </span>
                   <span v-if="step.lat == null" class="no-pos">Pas encore placée sur la carte</span>
                 </p>
+                <p v-if="step.mood || step.weather || (canHaveWeather(step) && !step.weather)" class="feel">
+                  <span v-if="step.mood" class="mood-chip" :title="`Humeur : ${moodLabels[step.mood - 1]}`">
+                    <MoodFace :level="step.mood" :size="22" />
+                    {{ moodLabels[step.mood - 1] }}
+                  </span>
+                  <span
+                    v-if="step.weather"
+                    class="weather-chip"
+                    :title="step.weather.kind === 'observed' ? 'Relevés météo réels pendant ton séjour' : 'Normales de saison : moyenne des mêmes dates sur les 3 dernières années'"
+                  >
+                    <UIcon :name="weatherIcon(step.weather.code)" />
+                    <span>
+                      {{ weatherSummary(step.weather) }}
+                      <em>{{ step.weather.kind === 'observed' ? 'relevé' : 'normale de saison' }}</em>
+                    </span>
+                  </span>
+                  <UButton
+                    v-else
+                    color="neutral"
+                    variant="ghost"
+                    size="xs"
+                    icon="i-lucide-cloud-sun"
+                    label="Chercher la météo"
+                    :loading="weatherLoading === step.id"
+                    @click.stop="refreshWeather(step)"
+                  />
+                </p>
                 <p v-if="step.accommodationName || step.accommodationAddress" class="stay">
                   Dort à {{ step.accommodationName }}<template v-if="step.accommodationName && step.accommodationAddress">, </template>{{ step.accommodationAddress }}
                 </p>
                 <p v-if="step.notes" class="notes">{{ step.notes }}</p>
+                <div v-if="step.journal" class="journal">
+                  <p :class="{ 'is-clamped': isLongJournal(step.journal) && !openJournals.has(step.id) }">{{ step.journal }}</p>
+                  <UButton
+                    v-if="isLongJournal(step.journal)"
+                    color="neutral"
+                    variant="link"
+                    size="xs"
+                    class="px-0"
+                    :label="openJournals.has(step.id) ? 'Replier' : 'Lire la suite'"
+                    @click.stop="toggleJournal(step.id)"
+                  />
+                </div>
 
                 <div class="places">
                   <ul v-if="step.places.length">
@@ -362,6 +425,14 @@ async function setCover(photoId: string) {
         />
         <UButton v-else icon="i-lucide-plus" label="Ajouter une étape" class="add-step" @click="openStepEditor('new')" />
       </section>
+
+      <TripBudget
+        :trip-id="trip.id"
+        :budget-eur="trip.budgetEur"
+        :expenses="trip.expenses"
+        :steps="trip.steps.map((s) => ({ id: s.id, name: s.name }))"
+        @changed="refresh"
+      />
 
       <section
         class="photos"
@@ -514,6 +585,14 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
 .no-pos { color: var(--sand); }
 .stay { margin: 0.5rem 0 0; }
 .notes { margin: 0.5rem 0 0; color: var(--mist); white-space: pre-line; }
+.feel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin: 0.6rem 0 0; font-size: var(--step--1); }
+.mood-chip, .weather-chip { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--gold); }
+.weather-chip { color: var(--ink); }
+.weather-chip :deep(svg) { color: var(--gold); width: 1.25rem; height: 1.25rem; }
+.weather-chip em { color: var(--mist); font-style: normal; margin-left: 0.35rem; }
+.journal { margin: 0.75rem 0 0; padding-left: 0.85rem; border-left: 2px solid var(--shoal); }
+.journal p { margin: 0; white-space: pre-line; line-height: 1.55; max-width: 62ch; }
+.journal p.is-clamped { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 
 .places { margin-top: 0.5rem; }
 .places:not(:has(li, form)) { display: none; }

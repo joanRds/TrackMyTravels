@@ -26,9 +26,16 @@ export default defineEventHandler(async (event) => {
     .where(eq(schema.photos.tripId, trip.id))
     .orderBy(asc(schema.photos.takenAt), asc(schema.photos.createdAt))
 
+  const expenses = await db
+    .select()
+    .from(schema.expenses)
+    .where(eq(schema.expenses.tripId, trip.id))
+    .orderBy(asc(schema.expenses.spentOn), asc(schema.expenses.createdAt))
+
   return {
     ...trip,
     photos,
+    expenses,
     steps: steps.map((s) => ({ ...s, places: places.filter((p) => p.stepId === s.id) })),
   }
 })

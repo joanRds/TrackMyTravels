@@ -36,6 +36,13 @@
       "when": 1797862374843,
       "tag": "0004_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797863580133,
+      "tag": "0005_carnet",
+      "breakpoints": true
     }
   ]
 }

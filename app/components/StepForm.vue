@@ -14,6 +14,8 @@ export interface StepPayload {
   accommodationName: string
   accommodationAddress: string
   notes: string
+  journal: string
+  mood: number | null
 }
 
 const props = defineProps<{
@@ -41,6 +43,8 @@ const form = reactive<StepPayload>({
   accommodationName: props.step?.accommodationName ?? '',
   accommodationAddress: props.step?.accommodationAddress ?? '',
   notes: props.step?.notes ?? '',
+  journal: props.step?.journal ?? '',
+  mood: props.step?.mood ?? null,
 })
 
 // Un clic sur la carte place l'étape et remplit le pays si on le reconnaît.
@@ -146,8 +150,16 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
       </UFormField>
     </div>
 
-    <UFormField label="Notes" hint="facultatif">
-      <UTextarea v-model="form.notes" :rows="3" autoresize class="w-full" />
+    <UFormField label="Notes pratiques" hint="facultatif">
+      <UTextarea v-model="form.notes" :rows="2" autoresize placeholder="Horaires, réservations, codes…" class="w-full" />
+    </UFormField>
+
+    <UFormField label="Humeur" hint="facultatif">
+      <MoodPicker v-model="form.mood" />
+    </UFormField>
+
+    <UFormField label="Journal" hint="facultatif">
+      <UTextarea v-model="form.journal" :rows="5" autoresize maxlength="20000" placeholder="Ce que tu as vu, mangé, ressenti…" class="w-full" />
     </UFormField>
 
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />

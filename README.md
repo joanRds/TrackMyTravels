@@ -63,6 +63,14 @@ Quand tu tapes le nom d'une étape, l'app propose des lieux et place l'étape su
 
 Le fichier `server/data/places.json` est généré par `scripts/build-places.mjs` à partir de `cities15000.txt` ([GeoNames](https://www.geonames.org), CC BY 4.0) et des noms français de [Natural Earth](https://www.naturalearthdata.com) (domaine public). Données de lieux en ligne © les contributeurs d'OpenStreetMap.
 
+## Carnet enrichi
+
+- **Journal et humeur** : chaque étape a un journal en texte simple et une humeur de 1 à 5 (cinq visages).
+- **Météo** : pour une étape placée sur la carte et datée, l'app garde la météo réelle du séjour ([Open-Meteo](https://open-meteo.com), relevés historiques). Pour un voyage à venir ou très récent, elle affiche la moyenne des mêmes dates sur les trois dernières années, marquée « normale de saison ».
+- **Budget** : un budget prévu en euros par voyage, et des dépenses classées en six catégories. Chaque dépense peut être dans sa monnaie : le taux du jour ([Frankfurter](https://frankfurter.dev), Banque centrale européenne) est proposé et modifiable, et le montant converti en euros est enregistré avec la dépense.
+
+Les deux services en ligne sont facultatifs. Pour les couper, mets `NUXT_WEATHER_URL=` et `NUXT_RATES_URL=` (vides) : les taux se saisissent alors à la main et la météo n'est pas affichée.
+
 ## Démo sur Render
 
 Le fichier `render.yaml` décrit une démo gratuite (service Docker + Postgres gratuit, région Francfort), avec des données d'exemple créées au premier démarrage grâce à `DEMO_DATA=true`.
