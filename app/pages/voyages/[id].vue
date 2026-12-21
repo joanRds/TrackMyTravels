@@ -571,7 +571,18 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
 
 @media (max-width: 860px) {
   .trip { display: flex; flex-direction: column-reverse; height: auto; }
-  .map-stage { height: 45vh; position: sticky; top: 0; z-index: 1; }
+  /* La carte reste collée en haut pendant qu'on fait défiler l'itinéraire.
+     Sur iPhone, la barre d'état est transparente : le bloc de la carte remonte
+     jusque sous l'encoche, avec un fond opaque, pour que la page ne s'y voie plus défiler. */
+  .map-stage {
+    height: calc(45svh + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--abyss);
+  }
+  .map-stage > :deep(.trip-map) { top: env(safe-area-inset-top); }
   .content { overflow: visible; }
 }
 </style>

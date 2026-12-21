@@ -52,6 +52,9 @@ const initial = computed(() => (user.value?.name ?? '?').trim().charAt(0).toUppe
   align-items: center;
   gap: 2rem;
   padding: 0.9rem 1.5rem;
+  /* Sous l'encoche et les bords arrondis de l'iPhone (viewport-fit=cover) */
+  padding-top: calc(0.9rem + env(safe-area-inset-top));
+  padding-inline: max(1.5rem, env(safe-area-inset-left)) max(1.5rem, env(safe-area-inset-right));
   position: relative;
   z-index: 2;
 }
@@ -70,7 +73,7 @@ const initial = computed(() => (user.value?.name ?? '?').trim().charAt(0).toUppe
 .short { display: none; }
 @media (max-width: 420px) { .long { display: none; } .short { display: inline; } }
 nav { display: flex; gap: 1.25rem; }
-@media (max-width: 480px) { .topbar { gap: 1rem; padding-inline: 1rem; } nav { gap: 0.9rem; } }
+@media (max-width: 480px) { .topbar { gap: 1rem; padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right)); } nav { gap: 0.9rem; } }
 .avatar {
   margin-left: auto;
   width: 2rem;
