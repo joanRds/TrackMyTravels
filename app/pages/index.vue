@@ -13,9 +13,13 @@ const { data: state, refresh } = await useFetch<CountriesState>('/api/countries'
 const { data: routes } = await useFetch<AtlasRoute[]>('/api/routes', { default: () => [] })
 // Afficher les trajets : activé par défaut, choix gardé dans le navigateur.
 const showRoutes = ref(true)
+// Détail des étapes : désactivé par défaut (un trait par voyage, de la première à la dernière étape).
+const showDetail = ref(false)
 onMounted(() => {
   showRoutes.value = localStorage.getItem('tmt-atlas-routes') !== '0'
+  showDetail.value = localStorage.getItem('tmt-atlas-detail') === '1'
   watch(showRoutes, (v) => localStorage.setItem('tmt-atlas-routes', v ? '1' : '0'))
+  watch(showDetail, (v) => localStorage.setItem('tmt-atlas-detail', v ? '1' : '0'))
 })
 
 const selected = ref<string | null>(null)
@@ -128,10 +132,12 @@ watch(picked, (code) => {
         :selected="selected"
         :routes="routes"
         :show-routes="showRoutes"
+        :show-detail="showDetail"
         @select="selected = $event"
       />
       <div v-if="routes.length" class="map-options">
         <USwitch v-model="showRoutes" label="Afficher les trajets" size="sm" />
+        <USwitch v-if="showRoutes" v-model="showDetail" label="Détail des étapes" size="sm" />
       </div>
     </div>
 
@@ -223,6 +229,9 @@ watch(picked, (code) => {
   left: 0.75rem;
   bottom: 0.75rem;
   z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
   padding: 0.45rem 0.8rem;
   border-radius: 999px;
   background: rgb(7 28 35 / 0.85);

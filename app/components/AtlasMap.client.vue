@@ -21,6 +21,7 @@ const props = defineProps<{
   selected: string | null
   routes?: AtlasRoute[]
   showRoutes?: boolean
+  showDetail?: boolean
 }>()
 const emit = defineEmits<{ select: [code: string | null] }>()
 
@@ -29,12 +30,29 @@ let map: maplibregl.Map | undefined
 
 // Lignes des voyages : les vols sont des arcs, comme sur la carte d'un voyage ; longitudes dépliées
 // pour éviter le tour du monde à l'antiméridien.
+const kmBetween = (a: number[], b: number[]) => {
+  const rad = Math.PI / 180
+  const h = Math.sin(((b[1]! - a[1]!) * rad) / 2) ** 2 + Math.cos(a[1]! * rad) * Math.cos(b[1]! * rad) * Math.sin(((b[0]! - a[0]!) * rad) / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(h))
+}
+
+// Vue simplifiée : un seul trait de la première étape à la dernière. Pour un aller-retour (départ et retour au
+// même endroit), on va jusqu'à l'étape la plus éloignée du départ. Un trait long est tracé en arc.
+function simplified(points: [number, number, number][]): [number, number, number][] {
+  const first = points[0]!
+  let last = points[points.length - 1]!
+  if (kmBetween(first, last) < 30) last = points.reduce((far, p) => (kmBetween(first, p) > kmBetween(first, far) ? p : far), first)
+  if (last === first) return []
+  return [first, [last[0], last[1], kmBetween(first, last) > 600 ? 1 : 0]]
+}
+
 function routeFeatures() {
   const features: GeoJSON.Feature<GeoJSON.LineString>[] = []
   for (const r of props.routes ?? []) {
-    for (let i = 1; i < r.points.length; i++) {
-      const a = r.points[i - 1]!
-      const b = r.points[i]!
+    const pts = props.showDetail ? r.points : simplified(r.points)
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!
+      const b = pts[i]!
       let bx = b[0]
       if (bx - a[0] > 180) bx -= 360
       else if (bx - a[0] < -180) bx += 360
@@ -282,7 +300,7 @@ function centerOf(code: string): [number, number] | null {
 }
 
 watch(
-  () => props.routes,
+  () => [props.routes, props.showDetail],
   () => (map?.getSource('routes') as maplibregl.GeoJSONSource | undefined)?.setData(routeFeatures()),
   { deep: true },
 )
