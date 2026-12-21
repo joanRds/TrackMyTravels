@@ -139,7 +139,7 @@ function drawStars(ctx: CanvasRenderingContext2D, h: number) {
   ctx.globalAlpha = 1
 }
 
-function drawMap(ctx: CanvasRenderingContext2D, trip: TripDetail, shapes: CountryCollection, stats: RecapStats, box: { x: number; y: number; w: number; h: number }) {
+function drawMap(ctx: CanvasRenderingContext2D, trip: TripDetail, shapes: CountryCollection, stats: RecapStats, box: { x: number; y: number; w: number; h: number }, options: RecapOptions) {
   const pts = trip.steps.filter((s) => s.lat != null && s.lng != null)
   roundRect(ctx, box.x, box.y, box.w, box.h, 36)
   ctx.save()
@@ -223,7 +223,7 @@ function drawMap(ctx: CanvasRenderingContext2D, trip: TripDetail, shapes: Countr
 
   // Points numérotés et noms (sans chevauchement)
   const taken: { x: number; y: number; w: number; h: number }[] = []
-  const r = pts.length > 14 ? 17 : 22
+  const r = options.numbers ? (pts.length > 14 ? 17 : 22) : 11
   pts.forEach((s, i) => {
     const [x, y] = xy[i]!
     ctx.beginPath()
@@ -233,16 +233,23 @@ function drawMap(ctx: CanvasRenderingContext2D, trip: TripDetail, shapes: Countr
     ctx.lineWidth = 4
     ctx.strokeStyle = C.glow
     ctx.stroke()
-    ctx.fillStyle = C.ink
-    ctx.font = `700 ${r + 2}px "Atkinson Hyperlegible", system-ui, sans-serif`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(String(trip.steps.indexOf(s) + 1), x, y + 1)
+    if (options.numbers) {
+      ctx.fillStyle = C.ink
+      ctx.font = `700 ${r + 2}px "Atkinson Hyperlegible", system-ui, sans-serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(String(trip.steps.indexOf(s) + 1), x, y + 1)
+    } else {
+      ctx.fillStyle = C.glow
+      ctx.beginPath()
+      ctx.arc(x, y, r - 5, 0, Math.PI * 2)
+      ctx.fill()
+    }
     taken.push({ x: x - r, y: y - r, w: r * 2, h: r * 2 })
   })
   ctx.font = `700 30px "Atkinson Hyperlegible", system-ui, sans-serif`
   ctx.textAlign = 'left'
-  pts.forEach((s, i) => {
+  if (options.names) pts.forEach((s, i) => {
     const [x, y] = xy[i]!
     const w = ctx.measureText(s.name).width
     for (const [dx, dy, align] of [[r + 10, 0, 'left'], [-(r + 10), 0, 'right'], [0, -(r + 24), 'center'], [0, r + 24, 'center']] as const) {
@@ -269,7 +276,12 @@ function drawMap(ctx: CanvasRenderingContext2D, trip: TripDetail, shapes: Countr
   ctx.stroke()
 }
 
-export async function renderTripRecap(trip: TripDetail, shapes: CountryCollection): Promise<Blob> {
+export interface RecapOptions {
+  numbers: boolean
+  names: boolean
+}
+
+export async function renderTripRecap(trip: TripDetail, shapes: CountryCollection, options: RecapOptions = { numbers: false, names: false }): Promise<Blob> {
   // Les polices doivent être chargées avant de dessiner dans le canvas.
   await Promise.all([
     document.fonts.load('800 80px "Bricolage Grotesque Variable"'),
@@ -360,7 +372,7 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
 
   // Carte
   const mapBox = { x: 40, y: Math.max(dateY + 40, 700), w: W - 80, h: 470 }
-  drawMap(ctx, trip, shapes, stats, mapBox)
+  drawMap(ctx, trip, shapes, stats, mapBox, options)
 
   // Transports utilisés, en pastille sur la carte
   const shown = stats.transports.slice(0, 5).filter((t) => icons.get(t))
@@ -387,7 +399,7 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
     ctx.font = '400 32px "Atkinson Hyperlegible", system-ui, sans-serif'
     ctx.fillStyle = C.mist
     const laps = stats.km / 40075
-    ctx.fillText(laps >= 0.1 ? `parcourus, soit ${laps.toFixed(laps >= 1 ? 1 : 2).replace('.', ',')} fois le tour de la Terre` : 'parcourus à vol d’oiseau', 56, kmY + 52)
+    ctx.fillText(laps >= 0.1 ? `parcourus, soit ${laps.toFixed(laps >= 1 ? 1 : 2).replace('.', ',')} fois le tour de la Terre` : 'parcourus', 56, kmY + 52)
   }
 
   // Trois ou quatre chiffres
@@ -395,7 +407,6 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
   if (stats.days) cells.push({ value: String(stats.days), label: stats.days > 1 ? 'jours' : 'jour' })
   cells.push({ value: String(stats.countries.length), label: stats.countries.length > 1 ? 'pays' : 'pays' })
   cells.push({ value: String(stats.steps), label: stats.steps > 1 ? 'étapes' : 'étape' })
-  if (stats.photos) cells.push({ value: String(stats.photos), label: stats.photos > 1 ? 'photos' : 'photo' })
   const cw = (W - 120) / cells.length
   const rowY = kmY + 190
   cells.forEach((c, i) => {
@@ -434,13 +445,6 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
     ctx.textBaseline = 'middle'
     ctx.fillText(`+${stats.countries.length - drawn.length}`, 60 + drawn.length * (fw + gap), fy + fh / 2)
   }
-
-  // Pied de page
-  ctx.textBaseline = 'alphabetic'
-  ctx.textAlign = 'center'
-  ctx.font = 'italic 400 34px Georgia, "Times New Roman", serif'
-  ctx.fillStyle = C.mist
-  ctx.fillText('Tes voyages, ton atlas, ton carnet.', W / 2, H - 70)
 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image vide'))), 'image/png'))
 }

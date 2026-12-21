@@ -15,6 +15,8 @@ const props = defineProps<{
   picked: { lat: number; lng: number } | null
   activeStepId: string | null
   photos: Photo[]
+  showNumbers?: boolean
+  showNames?: boolean
 }>()
 const emit = defineEmits<{
   pick: [point: { lat: number; lng: number; countryCode: string | null }]
@@ -157,7 +159,7 @@ function renderMarkers() {
       e.stopPropagation()
       emit('select', s.id)
     })
-    const dy = (group.indexOf(s) - (group.length - 1) / 2) * 28
+    const dy = (group.indexOf(s) - (group.length - 1) / 2) * (props.showNumbers ? 28 : 18)
     return new maplibregl.Marker({ element: node, offset: [0, dy] }).setLngLat([s.lng!, s.lat!]).addTo(map!)
   })
 }
@@ -264,9 +266,6 @@ onMounted(() => {
     fit(false)
   })
   map.on('zoomend', updateLegIcons)
-  const syncLabels = () => el.value?.classList.toggle('is-far', map!.getZoom() < 5)
-  map.on('zoom', syncLabels)
-  syncLabels()
   map.on('click', (e) => {
     if (!props.picking) return
     const f = map!.queryRenderedFeatures(e.point, { layers: ['land'] })[0]
@@ -287,6 +286,7 @@ watch(
 )
 watch(() => props.photos, () => ready && renderPhotos(), { deep: true })
 watch(() => props.activeStepId, () => ready && renderMarkers())
+watch(() => props.showNumbers, () => ready && renderMarkers())
 watch(() => props.picked, renderPicked)
 watch(
   () => props.picking,
@@ -300,7 +300,7 @@ onBeforeUnmount(() => map?.remove())
 </script>
 
 <template>
-  <div ref="el" class="trip-map" role="application" aria-label="Carte de l’itinéraire" />
+  <div ref="el" class="trip-map" :class="{ 'with-num': showNumbers, 'with-name': showNames }" role="application" aria-label="Carte de l’itinéraire" />
 </template>
 
 <style scoped>
@@ -320,18 +320,21 @@ onBeforeUnmount(() => map?.remove())
 .trip-map :deep(.step-num) {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 14px;
+  height: 14px;
+  margin: 6px;
   border-radius: 50%;
-  border: 2px solid var(--glow);
+  border: 3px solid var(--glow);
   background: var(--abyss);
   color: var(--ink);
-  font: 700 12px/1 var(--font-body);
+  font: 700 0/1 var(--font-body);
   box-shadow: 0 0 10px rgb(127 230 211 / 0.5);
 }
+.trip-map.with-num :deep(.step-num) { width: 26px; height: 26px; margin: 0; border-width: 2px; font-size: 12px; }
 .trip-map :deep(.step-label) {
+  display: none;
   position: absolute;
-  left: 31px;
+  left: 25px;
   top: 50%;
   transform: translateY(-50%);
   max-width: 11rem;
@@ -343,10 +346,10 @@ onBeforeUnmount(() => map?.remove())
   text-shadow: 0 0 3px var(--abyss), 0 0 3px var(--abyss), 0 0 6px var(--abyss);
   pointer-events: none;
 }
+.trip-map.with-num :deep(.step-label) { left: 31px; }
+.trip-map.with-name :deep(.step-label) { display: block; }
 .trip-map :deep(.step-marker.is-active) { z-index: 2; }
-/* Dézoomé, les noms se chevaucheraient : on garde seulement les numéros. */
-.trip-map.is-far :deep(.step-label) { display: none; }
-.trip-map :deep(.step-marker.is-active .step-num) { background: var(--glow); color: var(--abyss); }
+.trip-map :deep(.step-marker.is-active .step-num) { background: var(--glow); color: var(--abyss); box-shadow: 0 0 0 4px rgb(127 230 211 / 0.3), 0 0 14px var(--glow); }
 .trip-map :deep(.leg-marker) {
   width: 30px;
   height: 30px;

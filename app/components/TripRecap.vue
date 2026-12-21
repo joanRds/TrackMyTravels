@@ -5,6 +5,7 @@ import type { TripDetail } from '~/composables/useTravel'
 const props = defineProps<{ trip: TripDetail; shapes: CountryCollection | null | undefined }>()
 const open = defineModel<boolean>('open', { default: false })
 
+const options = useLabelPrefs('recap')
 const loading = ref(false)
 const error = ref('')
 const blob = shallowRef<Blob | null>(null)
@@ -17,7 +18,7 @@ async function generate() {
   error.value = ''
   try {
     const { renderTripRecap } = await import('~/utils/tripRecap')
-    blob.value = await renderTripRecap(props.trip, props.shapes)
+    blob.value = await renderTripRecap(props.trip, props.shapes, { numbers: options.numbers, names: options.names })
     if (url.value) URL.revokeObjectURL(url.value)
     url.value = URL.createObjectURL(blob.value)
   } catch {
@@ -34,6 +35,8 @@ watch(open, async (v) => {
   const file = new File([blob.value!], recapFileName(props.trip.title), { type: 'image/png' })
   canShare.value = !!navigator.canShare?.({ files: [file] })
 })
+// Changer une option redessine l'image.
+watch(() => [options.numbers, options.names], () => open.value && generate())
 onBeforeUnmount(() => url.value && URL.revokeObjectURL(url.value))
 
 async function fileName() {
@@ -62,6 +65,10 @@ async function share() {
 <template>
   <UModal v-model:open="open" title="Récapitulatif du voyage" description="Une image verticale, au format story, à enregistrer ou à partager." :ui="{ content: 'max-w-md' }">
     <template #body>
+      <div class="options">
+        <USwitch v-model="options.numbers" label="Numéros d’étape" size="sm" />
+        <USwitch v-model="options.names" label="Noms des lieux" size="sm" />
+      </div>
       <div class="preview">
         <img v-if="url" :src="url" :alt="`Récapitulatif de ${trip.title}`" class="story">
         <div v-else-if="error" class="state">{{ error }}</div>
@@ -78,6 +85,7 @@ async function share() {
 </template>
 
 <style scoped>
+.options { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-bottom: 0.9rem; }
 .preview { display: grid; place-items: center; }
 .story { width: min(100%, 22rem); aspect-ratio: 9 / 16; border-radius: 12px; box-shadow: 0 8px 30px rgb(0 0 0 / 0.45); }
 .state { aspect-ratio: 9 / 16; width: min(100%, 22rem); display: grid; place-items: center; color: var(--mist); text-align: center; padding: 1rem; }

@@ -35,6 +35,7 @@ const countryName = (code: string | null) => (code ? countries.value.find((c) =>
 
 // --- Voyage ---
 const recapOpen = ref(false)
+const labels = useLabelPrefs('map')
 const editingTrip = ref(false)
 const tripForm = ref<TripForm>({ title: '', status: 'planned', startDate: '', endDate: '', description: '' })
 const confirm = useConfirm()
@@ -512,10 +513,16 @@ async function setCover(photoId: string) {
         :picked="pickedForMap"
         :active-step-id="activeStepId"
         :photos="photos"
+        :show-numbers="labels.numbers"
+        :show-names="labels.names"
         @pick="picked = $event"
         @select="selectStep"
         @open-photo="openPhoto"
       />
+      <div class="map-options" role="group" aria-label="Affichage de la carte">
+        <USwitch v-model="labels.numbers" label="Numéros" size="sm" />
+        <USwitch v-model="labels.names" label="Noms des lieux" size="sm" />
+      </div>
       <p v-if="stepEditor !== null" class="pick-hint">Clique sur la carte pour placer l’étape</p>
     </div>
     <PhotoViewer
@@ -652,6 +659,20 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
 .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.4rem; }
 .grid .thumb { width: 100%; aspect-ratio: 1; }
 
+.map-options {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(7 28 35 / 0.85);
+  border: 1px solid var(--shoal);
+  font-size: var(--step--1);
+}
 .pick-hint {
   position: absolute;
   top: 1rem;
