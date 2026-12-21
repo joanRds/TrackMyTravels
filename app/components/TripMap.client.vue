@@ -296,7 +296,20 @@ watch(
 )
 
 defineExpose({ fit: () => fit(true) })
-onBeforeUnmount(() => map?.remove())
+// Si la place de la carte change après coup (mise en page, fenêtre redimensionnée), on recalcule tout.
+let resizeObserver: ResizeObserver | undefined
+onMounted(() => {
+  resizeObserver = new ResizeObserver(() => {
+    if (!map) return
+    map.resize()
+    if (ready) updateLegIcons()
+  })
+  if (el.value) resizeObserver.observe(el.value)
+})
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  map?.remove()
+})
 </script>
 
 <template>
@@ -304,7 +317,16 @@ onBeforeUnmount(() => map?.remove())
 </template>
 
 <style scoped>
-.trip-map { position: absolute; inset: 0; }
+.trip-map {
+  position: absolute;
+  inset: 0;
+  /* La carte et ses marqueurs forment un bloc isolé : rien ne déborde sur la page, rien ne passe devant le contenu. */
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 0;
+}
+/* Les marqueurs sont positionnés par MapLibre depuis le coin du conteneur de la carte. */
+.trip-map :deep(.maplibregl-marker) { position: absolute; top: 0; left: 0; }
 .trip-map :deep(.maplibregl-ctrl-group) { background: var(--shoal); border-radius: 6px; box-shadow: none; }
 .trip-map :deep(.maplibregl-ctrl-group button + button) { border-top-color: var(--ocean); }
 .trip-map :deep(.maplibregl-ctrl-icon) { filter: invert(0.9) sepia(0.3); }
