@@ -46,6 +46,8 @@ export interface Step {
   lat: number | null
   lng: number | null
   transport: Transport | null
+  airline: string | null
+  flightNumber: string | null
   arrivalDate: string | null
   departureDate: string | null
   accommodationName: string | null

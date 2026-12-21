@@ -17,6 +17,7 @@ interface Stats {
   totalKm: number
   earthLaps: number
   distanceByTransport: { mode: Transport | 'unknown'; km: number; legs: number }[]
+  airlines: { code: string; name: string; flights: number; km: number }[]
   places: number
   photos: number
   extremes: {
@@ -83,6 +84,7 @@ const years = computed(() => {
 })
 const maxYear = computed(() => Math.max(1, ...(stats.value?.tripsPerYear ?? []).map((y) => y.trips)))
 const maxKm = computed(() => Math.max(1, ...(stats.value?.distanceByTransport ?? []).map((t) => t.km)))
+const maxFlights = computed(() => Math.max(1, ...(stats.value?.airlines ?? []).map((a) => a.flights)))
 const transportLabel = (mode: string) => (mode in transports ? transports[mode as Transport].label : 'Transport non précisé')
 const transportIcon = (mode: string) => (mode in transports ? transports[mode as Transport].icon : 'i-lucide-route')
 </script>
@@ -162,6 +164,24 @@ const transportIcon = (mode: string) => (mode in transports ? transports[mode as
             </span>
             <span class="bar-track"><span class="bar bar--glow" :style="{ width: `${Math.max(1, (t.km / maxKm) * 100)}%` }" /></span>
             <span class="bar-value">{{ fmt(t.km) }} km</span>
+          </li>
+        </ul>
+        <p class="note">
+          Les distances sont à vol d’oiseau : on mesure la ligne la plus courte sur le globe entre deux étapes consécutives
+          (grand cercle), pas la longueur réelle de la route, de la voie ferrée ou du trajet aérien. Seules les étapes placées sur la carte comptent.
+        </p>
+      </section>
+
+      <section v-if="stats.airlines.length" class="panel">
+        <h2>Compagnies aériennes</h2>
+        <ul class="bars">
+          <li v-for="a in stats.airlines" :key="a.code" :title="`${fmt(a.km)} km à vol d’oiseau`">
+            <span class="bar-name">
+              <UIcon name="i-lucide-plane" class="bar-icon" aria-hidden="true" />
+              {{ a.name }}
+            </span>
+            <span class="bar-track"><span class="bar bar--glow" :style="{ width: `${Math.max(1, (a.flights / maxFlights) * 100)}%` }" /></span>
+            <span class="bar-value">{{ plural(a.flights, 'vol', 'vols') }}</span>
           </li>
         </ul>
       </section>
@@ -296,6 +316,7 @@ h2 { font-size: var(--step-1); margin-bottom: 1.25rem; }
 /* Barres horizontales */
 .bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
 .bars li { display: grid; grid-template-columns: 9.5rem 1fr 5.5rem; align-items: center; gap: 0.75rem; }
+.note { color: var(--mist); font-size: var(--step--1); margin: 1rem 0 0; max-width: 60ch; }
 .bar-name { display: flex; align-items: center; gap: 0.5rem; }
 .bar-icon { color: var(--gold); width: 1.1rem; height: 1.1rem; flex: none; filter: drop-shadow(0 0 3px rgb(255 209 102 / 0.5)); }
 .bar-track { height: 12px; display: block; }

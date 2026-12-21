@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import 'flag-icons/css/flag-icons.min.css'
 import { transports, type Step, type Transport } from '~/composables/useTravel'
+import { airlines } from '~~/shared/utils/airlines'
 import type { PlaceSuggestion } from '~/components/PlaceSearch.vue'
 
 export interface StepPayload {
@@ -9,6 +10,8 @@ export interface StepPayload {
   lat: number | null
   lng: number | null
   transport: Transport | null
+  airline: string | null
+  flightNumber: string
   arrivalDate: string
   departureDate: string
   accommodationName: string
@@ -22,6 +25,8 @@ const props = defineProps<{
   step?: Step
   picked: { lat: number; lng: number; countryCode: string | null } | null
   countries: { code: string; name: string }[]
+  tripStart?: string | null
+  tripEnd?: string | null
   saving: boolean
   error: string
 }>()
@@ -38,6 +43,8 @@ const form = reactive<StepPayload>({
   lat: props.step?.lat ?? null,
   lng: props.step?.lng ?? null,
   transport: props.step?.transport ?? null,
+  airline: props.step?.airline ?? null,
+  flightNumber: props.step?.flightNumber ?? '',
   arrivalDate: props.step?.arrivalDate ?? '',
   departureDate: props.step?.departureDate ?? '',
   accommodationName: props.step?.accommodationName ?? '',
@@ -73,6 +80,24 @@ function clearPosition() {
   emit('clearPick')
 }
 
+// Les dates de l'étape restent dans celles du voyage ; le départ ne précède pas l'arrivée.
+const arrivalMin = computed(() => props.tripStart || null)
+const departureMin = computed(() => (form.arrivalDate && form.arrivalDate > (props.tripStart ?? '') ? form.arrivalDate : props.tripStart) || null)
+// Une nuit sur place est le cas courant : le départ reprend l'arrivée tant qu'on ne l'a pas saisi.
+watch(
+  () => form.arrivalDate,
+  (arrival, before) => {
+    if (arrival && (!form.departureDate || form.departureDate === before)) form.departureDate = arrival
+  },
+)
+
+const airlineItems = airlines.map((a) => ({ label: `${a.name} (${a.code})`, value: a.code }))
+
+function submit() {
+  const plane = form.transport === 'plane'
+  emit('submit', { ...form, airline: plane ? form.airline : null, flightNumber: plane ? form.flightNumber : '' })
+}
+
 const countryItems = computed(() => props.countries.map((c) => ({ label: c.name, value: c.code })))
 const transportItems = computed(() =>
   (Object.keys(transports) as Transport[]).map((k) => ({ label: transports[k].label, value: k, icon: transports[k].icon })),
@@ -81,7 +106,7 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
 </script>
 
 <template>
-  <form class="form step-form" @submit.prevent="emit('submit', { ...form })">
+  <form class="form step-form" @submit.prevent="submit">
     <UFormField label="Lieu" required>
       <PlaceSearch v-model="form.name" :countries="countries" @choose="choosePlace" />
     </UFormField>
@@ -132,12 +157,40 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
       </UFormField>
     </div>
 
+    <div v-if="form.transport === 'plane'" class="pair">
+      <UFormField label="Compagnie" hint="facultatif">
+        <USelectMenu
+          v-model="form.airline"
+          :items="airlineItems"
+          value-key="value"
+          placeholder="Choisir une compagnie"
+          icon="i-lucide-plane"
+          :search-input="{ placeholder: 'Rechercher une compagnie…' }"
+          clear
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField label="Numéro de vol" hint="facultatif">
+        <UInput v-model="form.flightNumber" maxlength="12" placeholder="AF1234" class="w-full uppercase" />
+      </UFormField>
+    </div>
+
     <div class="pair">
       <UFormField label="Arrivée" hint="facultatif">
-        <DateField v-model="form.arrivalDate" />
+        <DateField v-model="form.arrivalDate" :min="arrivalMin" :max="tripEnd" :start="tripStart" />
       </UFormField>
       <UFormField label="Départ" hint="facultatif">
-        <DateField v-model="form.departureDate" :min="form.arrivalDate" />
+        <DateField v-model="form.departureDate" :min="departureMin" :max="tripEnd" :start="form.arrivalDate || tripStart" />
+        <UButton
+          v-if="form.arrivalDate && form.departureDate !== form.arrivalDate"
+          color="neutral"
+          variant="link"
+          size="xs"
+          icon="i-lucide-copy"
+          label="Même jour que l’arrivée"
+          class="px-0 mt-1"
+          @click="form.departureDate = form.arrivalDate"
+        />
       </UFormField>
     </div>
 

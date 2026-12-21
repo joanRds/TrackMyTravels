@@ -38,6 +38,19 @@ export const stepInput = z.object({
   lat: z.number().min(-90).max(90).nullish(),
   lng: z.number().min(-180).max(180).nullish(),
   transport: z.enum(['plane', 'train', 'bus', 'car', 'boat', 'bike', 'walk', 'other']).nullish(),
+  airline: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9]{2}$/, 'Compagnie inconnue')
+    .nullish()
+    .or(z.literal(''))
+    .transform((v) => (v ? v.toUpperCase() : null)),
+  flightNumber: z
+    .string()
+    .trim()
+    .max(12, 'Numéro de vol trop long')
+    .nullish()
+    .transform((v) => (v ? v.toUpperCase() : null)),
   arrivalDate: optionalDate,
   departureDate: optionalDate,
   accommodationName: optionalText,

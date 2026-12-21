@@ -100,6 +100,9 @@ export const steps = pgTable(
     lat: doublePrecision('lat'),
     lng: doublePrecision('lng'),
     transport: transportMode('transport'),
+    // Vol : code IATA de la compagnie (liste dans shared/utils/airlines.ts) et numéro de vol.
+    airline: char('airline', { length: 2 }),
+    flightNumber: text('flight_number'),
     arrivalDate: date('arrival_date'),
     departureDate: date('departure_date'),
     accommodationName: text('accommodation_name'),

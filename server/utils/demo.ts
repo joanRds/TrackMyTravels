@@ -44,7 +44,7 @@ export async function seedDemoData() {
 
   async function trip(
     data: { title: string; description: string; status: 'planned' | 'done'; startDate: string; endDate: string; budgetEur?: number },
-    steps: Array<{ name: string; countryCode: string; lat: number; lng: number; transport: 'plane' | 'train' | 'bus' | 'car' | 'boat'; arrivalDate?: string; departureDate?: string; accommodationName?: string; places?: string[]; photo?: keyof typeof photos; journal?: string; mood?: number }>,
+    steps: Array<{ name: string; countryCode: string; lat: number; lng: number; transport: 'plane' | 'train' | 'bus' | 'car' | 'boat'; airline?: string; flightNumber?: string; arrivalDate?: string; departureDate?: string; accommodationName?: string; places?: string[]; photo?: keyof typeof photos; journal?: string; mood?: number }>,
     costs: Array<{ label: string; category: 'lodging' | 'transport' | 'food' | 'activity' | 'shopping' | 'other'; amount: number; currency?: string; perEuro?: number; step?: string; on?: string }> = [],
   ) {
     const [t] = await db.insert(schema.trips).values({ ...data, userId }).returning()
@@ -90,7 +90,7 @@ export async function seedDemoData() {
   await trip(
     { title: 'Norvège jusqu’au cap Nord', description: 'Trois semaines vers le nord, des fjords au soleil de minuit.', status: 'done', startDate: '2024-07-05', endDate: '2024-07-26', budgetEur: 2400 },
     [
-      { name: 'Oslo', countryCode: 'NO', lat: 59.91, lng: 10.75, transport: 'plane', arrivalDate: '2024-07-05', departureDate: '2024-07-07', accommodationName: 'Hôtel Bondeheimen', mood: 3, journal: 'Arrivée tard, balade au bord du fjord et premier vrai repas norvégien. Tout est cher, on prend vite le pli.' },
+      { name: 'Oslo', countryCode: 'NO', lat: 59.91, lng: 10.75, transport: 'plane', airline: 'SK', flightNumber: 'SK562', arrivalDate: '2024-07-05', departureDate: '2024-07-07', accommodationName: 'Hôtel Bondeheimen', mood: 3, journal: 'Arrivée tard, balade au bord du fjord et premier vrai repas norvégien. Tout est cher, on prend vite le pli.' },
       { name: 'Bergen', countryCode: 'NO', lat: 60.39, lng: 5.32, transport: 'train', arrivalDate: '2024-07-07', departureDate: '2024-07-10', places: ['Bryggen', 'Mont Fløyen'], photo: 'fjord', mood: 4, journal: 'Sept heures de train magnifiques entre montagnes et lacs.\nIl a plu presque tout le séjour, mais la vue depuis le Fløyen valait largement le détour.\nDîner de poisson sur le port, le meilleur du voyage.' },
       { name: 'Lofoten', countryCode: 'NO', lat: 68.2, lng: 13.6, transport: 'boat', arrivalDate: '2024-07-12', departureDate: '2024-07-16', places: ['Reine'], mood: 5, journal: 'Le soleil ne se couche jamais : on a marché jusqu’à une heure du matin sans s’en rendre compte.' },
       { name: 'Cap Nord', countryCode: 'NO', lat: 71.17, lng: 25.78, transport: 'car', arrivalDate: '2024-07-18', departureDate: '2024-07-19', photo: 'north', mood: 4 },
@@ -110,8 +110,8 @@ export async function seedDemoData() {
   await trip(
     { title: 'Rome et Lisbonne', description: 'Deux capitales, une semaine chacune.', status: 'done', startDate: '2025-09-02', endDate: '2025-09-15', budgetEur: 1500 },
     [
-      { name: 'Rome', countryCode: 'IT', lat: 41.9, lng: 12.5, transport: 'plane', arrivalDate: '2025-09-02', departureDate: '2025-09-08', places: ['Colisée', 'Trastevere'], photo: 'dusk', mood: 5, journal: 'Pasta cacio e pepe tous les soirs, glaces à chaque coin de rue. Le Colisée au coucher du soleil, sans la foule.' },
-      { name: 'Lisbonne', countryCode: 'PT', lat: 38.72, lng: -9.14, transport: 'plane', arrivalDate: '2025-09-08', departureDate: '2025-09-15', places: ['Alfama'], mood: 4 },
+      { name: 'Rome', countryCode: 'IT', lat: 41.9, lng: 12.5, transport: 'plane', airline: 'AZ', flightNumber: 'AZ331', arrivalDate: '2025-09-02', departureDate: '2025-09-08', places: ['Colisée', 'Trastevere'], photo: 'dusk', mood: 5, journal: 'Pasta cacio e pepe tous les soirs, glaces à chaque coin de rue. Le Colisée au coucher du soleil, sans la foule.' },
+      { name: 'Lisbonne', countryCode: 'PT', lat: 38.72, lng: -9.14, transport: 'plane', airline: 'TP', flightNumber: 'TP837', arrivalDate: '2025-09-08', departureDate: '2025-09-15', places: ['Alfama'], mood: 4 },
     ],
     [
       { label: 'Vols Paris - Rome', category: 'transport', amount: 142, on: '2025-07-20' },

@@ -133,17 +133,32 @@ function countriesData(): CountryCollection {
 
 function renderMarkers() {
   markers.forEach((m) => m.remove())
+  // Étapes au même endroit (à ~100 m près) : on les empile verticalement pour les voir toutes.
+  const groups = new Map<string, Step[]>()
+  for (const s of located.value) {
+    const key = `${s.lat!.toFixed(3)},${s.lng!.toFixed(3)}`
+    groups.set(key, [...(groups.get(key) ?? []), s])
+  }
   markers = located.value.map((s) => {
+    const group = groups.get(`${s.lat!.toFixed(3)},${s.lng!.toFixed(3)}`)!
+    const n = props.steps.indexOf(s) + 1
     const node = document.createElement('button')
     node.type = 'button'
     node.className = 'step-marker' + (s.id === props.activeStepId ? ' is-active' : '')
-    node.textContent = String(props.steps.indexOf(s) + 1)
-    node.setAttribute('aria-label', `Étape ${props.steps.indexOf(s) + 1} : ${s.name}`)
+    node.setAttribute('aria-label', `Étape ${n} : ${s.name}`)
+    const num = document.createElement('span')
+    num.className = 'step-num'
+    num.textContent = String(n)
+    const label = document.createElement('span')
+    label.className = 'step-label'
+    label.textContent = s.name
+    node.append(num, label)
     node.addEventListener('click', (e) => {
       e.stopPropagation()
       emit('select', s.id)
     })
-    return new maplibregl.Marker({ element: node }).setLngLat([s.lng!, s.lat!]).addTo(map!)
+    const dy = (group.indexOf(s) - (group.length - 1) / 2) * 28
+    return new maplibregl.Marker({ element: node, offset: [0, dy] }).setLngLat([s.lng!, s.lat!]).addTo(map!)
   })
 }
 
@@ -291,7 +306,17 @@ onBeforeUnmount(() => map?.remove())
 .trip-map :deep(.maplibregl-ctrl-group button + button) { border-top-color: var(--ocean); }
 .trip-map :deep(.maplibregl-ctrl-icon) { filter: invert(0.9) sepia(0.3); }
 .trip-map :deep(.step-marker) {
-  z-index: 2;
+  position: relative;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.trip-map :deep(.step-num) {
+  display: grid;
+  place-items: center;
   width: 26px;
   height: 26px;
   border-radius: 50%;
@@ -299,11 +324,24 @@ onBeforeUnmount(() => map?.remove())
   background: var(--abyss);
   color: var(--ink);
   font: 700 12px/1 var(--font-body);
-  cursor: pointer;
   box-shadow: 0 0 10px rgb(127 230 211 / 0.5);
-  padding: 0;
 }
-.trip-map :deep(.step-marker.is-active) { background: var(--glow); color: var(--abyss); }
+.trip-map :deep(.step-label) {
+  position: absolute;
+  left: 31px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font: 600 12px/1.2 var(--font-body);
+  text-shadow: 0 0 3px var(--abyss), 0 0 3px var(--abyss), 0 0 6px var(--abyss);
+  pointer-events: none;
+}
+.trip-map :deep(.step-marker.is-active) { z-index: 2; }
+.trip-map :deep(.step-marker.is-active .step-num) { background: var(--glow); color: var(--abyss); }
 .trip-map :deep(.leg-marker) {
   width: 30px;
   height: 30px;

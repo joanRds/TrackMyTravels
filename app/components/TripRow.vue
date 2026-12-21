@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import 'flag-icons/css/flag-icons.min.css'
 import { formatRange, photoUrl, type TripSummary } from '~/composables/useTravel'
 
 const props = defineProps<{ trip: TripSummary; countries: string }>()
@@ -15,7 +16,9 @@ const dots = computed(() => Math.min(props.trip.stepCount, 12))
       <h4>{{ trip.title }}</h4>
       <p class="meta">
         <span>{{ dates }}</span>
-        <span v-if="countries">{{ countries }}</span>
+        <span v-if="trip.countries.length" class="flags" :title="countries" :aria-label="countries">
+          <span v-for="c in trip.countries" :key="c" :class="`fi fi-${c.toLowerCase()}`" class="flag" aria-hidden="true" />
+        </span>
         <span v-if="trip.photoCount">{{ trip.photoCount }} photo{{ trip.photoCount > 1 ? 's' : '' }}</span>
       </p>
     </div>
@@ -51,6 +54,8 @@ h4 { color: var(--sand); }
   border: 1px solid var(--shoal);
 }
 h4 { font-family: var(--font-display); font-size: var(--step-1); font-weight: 600; margin: 0; }
+.flags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.flag { width: 1.4em; line-height: 1em; border-radius: 2px; flex: none; }
 .meta { margin: 0.2rem 0 0; color: var(--mist); display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
 
 /* Fil d'itinéraire : des points reliés par un trait lumineux */

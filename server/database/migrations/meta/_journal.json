@@ -43,6 +43,13 @@
       "when": 1797863580133,
       "tag": "0005_carnet",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797874308679,
+      "tag": "0006_flight",
+      "breakpoints": true
     }
   ]
 }

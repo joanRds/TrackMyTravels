@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { airlineName } from '~~/shared/utils/airlines'
 import type { StepPayload } from '~/components/StepForm.vue'
 import type { TripForm } from '~/components/TripFields.vue'
 import {
@@ -111,8 +112,15 @@ async function submitStep(payload: StepPayload) {
     } else {
       await $fetch(`/api/steps/${stepEditor.value}`, { method: 'PATCH', body: payload })
     }
+    const wasNew = stepEditor.value === 'new'
+    const editedId = stepEditor.value
     await refresh()
     closeStepEditor()
+    // Le formulaire disparaît et la page raccourcit : on reste là où on était, devant « Ajouter une étape »
+    // (ou devant l'étape qu'on vient de modifier).
+    await nextTick()
+    const target = wasNew ? document.querySelector('.add-step') : document.getElementById(`step-${editedId}`)
+    target?.scrollIntoView({ block: wasNew ? 'center' : 'nearest' })
   } catch (e) {
     stepError.value = apiError(e, 'L’étape n’a pas pu être enregistrée. Réessaie.')
   } finally {
@@ -299,6 +307,9 @@ async function setCover(photoId: string) {
             <div v-if="step.transport" class="leg">
               <UIcon :name="transports[step.transport].icon" class="leg-icon" aria-hidden="true" />
               {{ transports[step.transport].label }}
+              <template v-if="step.transport === 'plane' && (step.airline || step.flightNumber)">
+                · {{ [airlineName(step.airline), step.flightNumber].filter(Boolean).join(' ') }}
+              </template>
             </div>
 
             <StepForm
@@ -306,6 +317,8 @@ async function setCover(photoId: string) {
               :step="step"
               :picked="picked"
               :countries="countries"
+              :trip-start="trip.startDate"
+              :trip-end="trip.endDate"
               :saving="saving"
               :error="stepError"
               @submit="submitStep"
@@ -401,7 +414,7 @@ async function setCover(photoId: string) {
 
                 <div class="step-actions">
                   <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-image-plus" label="Photos" @click.stop="pickPhotos(step.id)" />
-                  <UButton v-if="placeFormOpen !== step.id" color="neutral" variant="ghost" size="xs" icon="i-lucide-list-plus" label="Lieu à voir" @click.stop="openPlaceForm(step.id)" />
+                  <UButton v-if="trip.status !== 'done' && placeFormOpen !== step.id" color="neutral" variant="ghost" size="xs" icon="i-lucide-list-plus" label="Lieu à voir" @click.stop="openPlaceForm(step.id)" />
                   <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-pencil" label="Modifier" @click.stop="openStepEditor(step.id)" />
                   <UButton v-if="i > 0" color="neutral" variant="ghost" size="xs" icon="i-lucide-arrow-up" aria-label="Monter l’étape" @click.stop="moveStep(i, -1)" />
                   <UButton v-if="i < trip.steps.length - 1" color="neutral" variant="ghost" size="xs" icon="i-lucide-arrow-down" aria-label="Descendre l’étape" @click.stop="moveStep(i, 1)" />
@@ -416,6 +429,8 @@ async function setCover(photoId: string) {
           v-if="stepEditor === 'new'"
           :picked="picked"
           :countries="countries"
+          :trip-start="trip.startDate"
+          :trip-end="trip.endDate"
           :saving="saving"
           :error="stepError"
           @submit="submitStep"

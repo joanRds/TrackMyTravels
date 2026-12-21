@@ -46,6 +46,7 @@ export default defineEventHandler(async (event) => {
 
   // Distances par trajet, et par moyen de transport
   const distanceByTransport: Record<string, { km: number; legs: number }> = {}
+  const byAirline = new Map<string, { flights: number; km: number }>()
   let totalKm = 0
   const perTrip = done.map((t) => {
     const located = stepsOf(t.id).filter((s) => s.lat != null && s.lng != null)
@@ -59,6 +60,13 @@ export default defineEventHandler(async (event) => {
       distanceByTransport[mode] ??= { km: 0, legs: 0 }
       distanceByTransport[mode].km += d
       distanceByTransport[mode].legs += 1
+      const code = located[i]!.airline
+      if (mode === 'plane' && code) {
+        const a = byAirline.get(code) ?? { flights: 0, km: 0 }
+        a.flights += 1
+        a.km += d
+        byAirline.set(code, a)
+      }
       km += d
     }
     totalKm += km
@@ -109,6 +117,9 @@ export default defineEventHandler(async (event) => {
     distanceByTransport: Object.entries(distanceByTransport)
       .map(([mode, v]) => ({ mode, km: Math.round(v.km), legs: v.legs }))
       .sort((a, b) => b.km - a.km),
+    airlines: [...byAirline.entries()]
+      .map(([code, v]) => ({ code, name: airlineName(code) ?? code, flights: v.flights, km: Math.round(v.km) }))
+      .sort((a, b) => b.flights - a.flights || b.km - a.km),
     places: places.size,
     photos: photoRow?.n ?? 0,
     extremes: {
