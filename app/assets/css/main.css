@@ -125,3 +125,24 @@
 .form { display: flex; flex-direction: column; gap: 1.1rem; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 @media (max-width: 500px) { .pair { grid-template-columns: 1fr; } }
+
+/* Erreur de validation sous un champ (voir app/plugins/form-validation.client.ts) */
+.field-error {
+  margin: 0.35rem 0 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  color: #ff9d8f;
+  font-size: var(--step--1);
+  line-height: 1.35;
+}
+.field-error::before {
+  content: '';
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-top: 0.4em;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}

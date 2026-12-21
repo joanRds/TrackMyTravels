@@ -264,6 +264,9 @@ onMounted(() => {
     fit(false)
   })
   map.on('zoomend', updateLegIcons)
+  const syncLabels = () => el.value?.classList.toggle('is-far', map!.getZoom() < 5)
+  map.on('zoom', syncLabels)
+  syncLabels()
   map.on('click', (e) => {
     if (!props.picking) return
     const f = map!.queryRenderedFeatures(e.point, { layers: ['land'] })[0]
@@ -306,7 +309,7 @@ onBeforeUnmount(() => map?.remove())
 .trip-map :deep(.maplibregl-ctrl-group button + button) { border-top-color: var(--ocean); }
 .trip-map :deep(.maplibregl-ctrl-icon) { filter: invert(0.9) sepia(0.3); }
 .trip-map :deep(.step-marker) {
-  position: relative;
+  /* Pas de position ici : MapLibre place le marqueur en absolu, c'est ce qui le garde sur son point. */
   width: 26px;
   height: 26px;
   padding: 0;
@@ -341,6 +344,8 @@ onBeforeUnmount(() => map?.remove())
   pointer-events: none;
 }
 .trip-map :deep(.step-marker.is-active) { z-index: 2; }
+/* Dézoomé, les noms se chevaucheraient : on garde seulement les numéros. */
+.trip-map.is-far :deep(.step-label) { display: none; }
 .trip-map :deep(.step-marker.is-active .step-num) { background: var(--glow); color: var(--abyss); }
 .trip-map :deep(.leg-marker) {
   width: 30px;
