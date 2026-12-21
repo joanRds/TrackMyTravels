@@ -13,6 +13,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 
@@ -68,9 +69,11 @@ export const trips = pgTable(
     // Budget prévu en euros (facultatif), à comparer aux dépenses.
     budgetEur: numeric('budget_eur', { precision: 12, scale: 2, mode: 'number' }),
     coverPhotoId: uuid('cover_photo_id'),
+    // Identifiant dans l'export d'origine (Polarsteps) : un nouvel import ne crée pas de doublon.
+    sourceRef: text('source_ref'),
     createdAt: createdAt(),
   },
-  (t) => [index('trips_user_idx').on(t.userId)],
+  (t) => [index('trips_user_idx').on(t.userId), uniqueIndex('trips_source_idx').on(t.userId, t.sourceRef)],
 )
 
 // Moyen de transport utilisé pour arriver à une étape (depuis l'étape précédente).
@@ -113,9 +116,10 @@ export const steps = pgTable(
     mood: smallint('mood'),
     // Météo du lieu pendant le séjour, voir server/utils/weather.ts.
     weather: jsonb('weather').$type<StepWeather>(),
+    sourceRef: text('source_ref'),
     createdAt: createdAt(),
   },
-  (t) => [index('steps_trip_idx').on(t.tripId)],
+  (t) => [index('steps_trip_idx').on(t.tripId), uniqueIndex('steps_source_idx').on(t.userId, t.sourceRef)],
 )
 
 export const placeKind = pgEnum('place_kind', ['visit', 'restaurant', 'activity', 'other'])
@@ -157,9 +161,10 @@ export const photos = pgTable(
     width: integer('width'),
     height: integer('height'),
     takenAt: timestamp('taken_at', { withTimezone: true }),
+    sourceRef: text('source_ref'),
     createdAt: createdAt(),
   },
-  (t) => [index('photos_trip_idx').on(t.tripId)],
+  (t) => [index('photos_trip_idx').on(t.tripId), uniqueIndex('photos_source_idx').on(t.userId, t.sourceRef)],
 )
 
 // Pays cochés à la main (anciens voyages non saisis en détail).

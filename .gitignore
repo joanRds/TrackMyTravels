@@ -6,3 +6,5 @@ node_modules
 dist
 .env
 *.log
+user_data.zip
+user_data/

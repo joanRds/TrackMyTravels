@@ -37,6 +37,48 @@ async function savePassword() {
   }
 }
 
+interface ImportState {
+  phase: 'lecture' | 'import' | 'termine' | 'erreur'
+  tripsTotal: number; tripsCreated: number; tripsSkipped: number
+  stepsCreated: number; stepsSkipped: number
+  photosTotal: number; photosDone: number; photosCreated: number; photosSkipped: number; photosFailed: number
+  videosIgnored: number
+  message: string | null
+}
+const imp = ref<ImportState | null>(null)
+const uploadPct = ref<number | null>(null)
+const importError = ref('')
+let timer: ReturnType<typeof setInterval> | undefined
+const importing = computed(() => uploadPct.value !== null || imp.value?.phase === 'lecture' || imp.value?.phase === 'import')
+
+async function pollImport() {
+  imp.value = await $fetch<ImportState | null>('/api/import/polarsteps')
+  if (!imp.value || imp.value.phase === 'termine' || imp.value.phase === 'erreur') clearInterval(timer)
+}
+function sendExport(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  importError.value = ''
+  uploadPct.value = 0
+  const xhr = new XMLHttpRequest()
+  xhr.open('POST', '/api/import/polarsteps')
+  xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) uploadPct.value = Math.round((ev.loaded / ev.total) * 100) }
+  xhr.onload = () => {
+    uploadPct.value = null
+    if (xhr.status === 202) {
+      clearInterval(timer)
+      timer = setInterval(pollImport, 1500)
+      pollImport()
+    } else {
+      importError.value = (() => { try { return JSON.parse(xhr.responseText).statusMessage } catch { return '' } })() || 'L’envoi a échoué.'
+    }
+  }
+  xhr.onerror = () => { uploadPct.value = null; importError.value = 'L’envoi a échoué.' }
+  xhr.send(file)
+}
+onMounted(pollImport)
+onBeforeUnmount(() => clearInterval(timer))
+
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' })
   await clear()
@@ -75,6 +117,29 @@ async function logout() {
     </section>
 
     <section>
+      <h2>Importer depuis Polarsteps</h2>
+      <p class="hint">
+        Dans Polarsteps, demande l’export de tes données (fichier <code>user_data.zip</code>), puis envoie-le ici. Voyages, étapes, textes et photos sont ajoutés à ton compte.
+        Tu peux relancer l’import sans créer de doublons. Les vidéos ne sont pas importées.
+      </p>
+      <input type="file" accept=".zip,application/zip" :disabled="importing" @change="sendExport">
+      <UAlert v-if="importError" class="mt" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="importError" />
+      <p v-if="uploadPct !== null" class="hint">Envoi du fichier : {{ uploadPct }} %</p>
+      <div v-if="imp" class="hint">
+        <p v-if="imp.phase === 'lecture'">Lecture du fichier…</p>
+        <p v-else-if="imp.phase === 'import'">Import en cours : photo {{ imp.photosDone }} sur {{ imp.photosTotal }}…</p>
+        <UAlert v-else-if="imp.phase === 'erreur'" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="imp.message ?? 'Import interrompu'" />
+        <UAlert v-else color="success" variant="subtle" icon="i-lucide-check" title="Import terminé" />
+        <ul v-if="imp.phase !== 'lecture'">
+          <li>Voyages : {{ imp.tripsCreated }} ajoutés, {{ imp.tripsSkipped }} déjà présents</li>
+          <li>Étapes : {{ imp.stepsCreated }} ajoutées, {{ imp.stepsSkipped }} déjà présentes</li>
+          <li>Photos : {{ imp.photosCreated }} ajoutées, {{ imp.photosSkipped }} déjà présentes<template v-if="imp.photosFailed">, {{ imp.photosFailed }} illisibles</template></li>
+          <li v-if="imp.videosIgnored">{{ imp.videosIgnored }} vidéos ignorées</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
       <UButton color="neutral" variant="outline" icon="i-lucide-log-out" label="Se déconnecter" @click="logout" />
     </section>
   </main>
@@ -86,4 +151,6 @@ h1 { font-size: var(--step-4); margin-bottom: 0.5rem; }
 .who { color: var(--mist); margin: 0 0 2rem; }
 section { border-top: 1px solid var(--shoal); padding: 1.5rem 0; }
 h2 { font-size: var(--step-1); margin-bottom: 1rem; }
+.hint { color: var(--mist); font-size: var(--step--1); margin: 0 0 1rem; }
+.mt { margin-top: 1rem; }
 </style>
