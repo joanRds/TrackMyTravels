@@ -7,6 +7,7 @@
       <nav aria-label="Navigation principale">
         <NuxtLink to="/">Atlas</NuxtLink>
         <NuxtLink to="/voyages">Voyages</NuxtLink>
+        <NuxtLink to="/stats">Stats</NuxtLink>
       </nav>
     </header>
     <NuxtPage />
