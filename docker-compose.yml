@@ -24,6 +24,14 @@ services:
         condition: service_healthy
     environment:
       NUXT_DATABASE_URL: postgres://travels:${POSTGRES_PASSWORD:-travels}@db:5432/travels
+      # Clé qui scelle les cookies de session (32 caractères minimum), à mettre dans le fichier .env :
+      #   APP_SECRET=$(openssl rand -base64 32)
+      NUXT_APP_SECRET: ${APP_SECRET:?Ajoute APP_SECRET dans le fichier .env (voir le README)}
+      # false tant que l'app est ouverte en http simple (http://raspberrypi.local:3000).
+      # Passe à true dès qu'elle est servie en https (Tailscale, Caddy…).
+      NUXT_SESSION_COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # true si un proxy (Caddy, Nginx…) est devant l'app, pour limiter les essais par visiteur.
+      NUXT_TRUST_PROXY: ${TRUST_PROXY:-false}
     ports:
       - "${APP_PORT:-3000}:3000"
     volumes:

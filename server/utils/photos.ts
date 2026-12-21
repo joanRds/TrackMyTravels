@@ -45,8 +45,8 @@ export async function processPhoto(data: Buffer): Promise<ProcessedPhoto> {
     // Pas de métadonnées lisibles : la photo est quand même enregistrée.
   }
 
-  let image: sharp.Sharp
-  let meta: sharp.Metadata
+  let image: ReturnType<typeof sharp>
+  let meta: Awaited<ReturnType<ReturnType<typeof sharp>["metadata"]>>
   try {
     image = sharp(data, { failOn: 'error' }).rotate()
     meta = await image.metadata()

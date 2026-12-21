@@ -24,9 +24,21 @@ const photos: Record<string, Buffer> = {
   north: landscape('#2a2350', '#7fe6d3', ['#1b2b3a', '#122030', '#0a1520']),
 }
 
+export const DEMO_EMAIL = 'demo@trackmytravels.app'
+export const DEMO_PASSWORD = 'carnet-de-demo'
+
+// Compte de démonstration (identifiants affichés sur la page de connexion) et ses voyages d'exemple.
 export async function seedDemoData() {
   const db = useDb()
-  const userId = await getCurrentUserId()
+  let [demo] = await db.select().from(schema.users).where(eq(schema.users.email, DEMO_EMAIL))
+  if (!demo) {
+    const unclaimed = await findUnclaimedUser()
+    const values = { name: 'Voyageur', email: DEMO_EMAIL, passwordHash: await hashPassword(DEMO_PASSWORD), role: 'user' as const }
+    ;[demo] = unclaimed
+      ? await db.update(schema.users).set(values).where(eq(schema.users.id, unclaimed.id)).returning()
+      : await db.insert(schema.users).values(values).returning()
+  }
+  const userId = demo!.id
   const [row] = await db.select({ n: count() }).from(schema.trips).where(eq(schema.trips.userId, userId))
   if ((row?.n ?? 0) > 0) return
 

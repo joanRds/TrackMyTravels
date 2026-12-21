@@ -117,7 +117,8 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
       </UFormField>
       <UFormField label="Pour y aller">
         <USelect
-          v-model="form.transport"
+          :model-value="form.transport ?? undefined"
+          @update:model-value="form.transport = $event ?? null"
           :items="transportItems"
           value-key="value"
           placeholder="Non précisé"

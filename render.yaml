@@ -17,6 +17,10 @@ services:
           property: connectionString
       - key: DEMO_DATA
         value: "true"
+      - key: NUXT_APP_SECRET
+        generateValue: true
+      - key: NUXT_TRUST_PROXY
+        value: "true"
 
 databases:
   - name: trackmytravels-demo-db

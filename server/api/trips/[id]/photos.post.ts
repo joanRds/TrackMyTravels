@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 // Champ « file » obligatoire, champ « stepId » facultatif : sans lui, l'étape est devinée.
 export default defineEventHandler(async (event) => {
   const db = useDb()
-  const userId = await getCurrentUserId()
+  const userId = await getCurrentUserId(event)
   const trip = await findOwnedTrip(parseId(getRouterParam(event, 'id')), userId)
 
   const length = Number(getRequestHeader(event, 'content-length') ?? 0)

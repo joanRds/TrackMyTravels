@@ -14,12 +14,26 @@ Prérequis : Docker et le plugin Compose.
 git clone https://github.com/joanRds/TrackMyTravels.git
 cd TrackMyTravels
 cp .env.example .env      # puis change POSTGRES_PASSWORD
+sed -i "s|^APP_SECRET=.*|APP_SECRET=$(openssl rand -base64 32)|" .env
 docker compose up -d --build
 ```
 
 L'app est ensuite sur http://localhost:3000 (ou `http://<ip-du-pi>:3000` depuis le réseau local). Tu peux changer le port avec `APP_PORT` dans `.env`.
 
 Au démarrage, l'app applique toute seule les migrations de la base.
+
+### Comptes
+
+Au premier lancement, l'app affiche une page pour créer ton compte administrateur : fais-le juste après l'installation, avant de rendre l'app accessible depuis Internet. Les voyages déjà saisis sont rattachés à ce compte.
+
+Ensuite, depuis **Administration** (menu en haut à droite) :
+
+- **Inviter quelqu'un** crée un lien d'inscription à usage unique, valable 7 jours, à envoyer toi-même ;
+- **Lien de mot de passe** crée un lien de réinitialisation valable 24 heures pour un compte qui a oublié son mot de passe (l'app n'envoie pas d'e-mails).
+
+Chaque compte ne voit que ses propres voyages, son atlas et ses stats.
+
+`APP_SECRET` scelle les cookies de session : si tu le changes, tout le monde est déconnecté. Tant que l'app est ouverte en `http://` sur le réseau local, laisse `COOKIE_SECURE=false` ; passe-le à `true` dès qu'elle est servie en `https://`.
 
 Commandes utiles :
 

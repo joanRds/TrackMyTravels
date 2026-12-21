@@ -3,7 +3,7 @@ import { eq, max } from 'drizzle-orm'
 // Ajoute une étape à la fin du voyage.
 export default defineEventHandler(async (event) => {
   const db = useDb()
-  const userId = await getCurrentUserId()
+  const userId = await getCurrentUserId(event)
   const trip = await findOwnedTrip(parseId(getRouterParam(event, 'id')), userId)
   const input = parseBody(stepInput, await readBody(event))
   const [last] = await db

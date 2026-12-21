@@ -1,9 +1,9 @@
 import { asc, desc, eq, inArray } from 'drizzle-orm'
 
 // Liste des voyages avec leurs pays, leur nombre d'étapes et leur photo de couverture.
-export default defineEventHandler(async () => {
+export default defineEventHandler(async (event) => {
   const db = useDb()
-  const userId = await getCurrentUserId()
+  const userId = await getCurrentUserId(event)
   const trips = await db
     .select()
     .from(schema.trips)

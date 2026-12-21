@@ -16,9 +16,9 @@ function daysBetween(start: string, end: string) {
 
 // Statistiques du voyageur. Seuls les voyages terminés comptent (sauf « prochain voyage »).
 // Les pays cochés à la main comptent dans les pays visités, mais pas dans les distances ni les jours.
-export default defineEventHandler(async () => {
+export default defineEventHandler(async (event) => {
   const db = useDb()
-  const userId = await getCurrentUserId()
+  const userId = await getCurrentUserId(event)
 
   const trips = await db.select().from(schema.trips).where(eq(schema.trips.userId, userId))
   const steps = await db

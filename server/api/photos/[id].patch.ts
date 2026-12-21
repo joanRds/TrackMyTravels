@@ -13,7 +13,7 @@ const photoInput = z.object({
 
 export default defineEventHandler(async (event) => {
   const db = useDb()
-  const userId = await getCurrentUserId()
+  const userId = await getCurrentUserId(event)
   const photo = await findOwnedPhoto(parseId(getRouterParam(event, 'id')), userId)
   const input = parseBody(photoInput.partial(), await readBody(event))
   if (input.stepId) {

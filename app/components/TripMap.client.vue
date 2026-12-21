@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { FeatureCollection } from 'geojson'
 import * as maplibregl from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { CountryCollection } from '~/composables/useCountries'
@@ -83,7 +84,7 @@ function legMiddle(l: Leg): { at: [number, number]; bearing: number } {
   return { at, bearing: (Math.atan2(dx, dy) * 180) / Math.PI }
 }
 
-function routeData(): GeoJSON.FeatureCollection {
+function routeData(): FeatureCollection {
   return {
     type: 'FeatureCollection',
     features: legs().map((l) => ({

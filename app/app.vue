@@ -1,5 +1,24 @@
 <script setup lang="ts">
 import { fr } from '@nuxt/ui/locale'
+import type { DropdownMenuItem } from '@nuxt/ui'
+
+const { loggedIn, user, clear } = useUserSession()
+
+async function logout() {
+  await $fetch('/api/auth/logout', { method: 'POST' })
+  await clear()
+  await navigateTo('/connexion')
+}
+
+const menu = computed<DropdownMenuItem[][]>(() => [
+  [{ label: user.value?.email ?? '', type: 'label' }],
+  [
+    { label: 'Mon compte', icon: 'i-lucide-user-round', to: '/compte' },
+    ...(user.value?.role === 'admin' ? [{ label: 'Administration', icon: 'i-lucide-users', to: '/admin' }] : []),
+  ],
+  [{ label: 'Se déconnecter', icon: 'i-lucide-log-out', onSelect: logout }],
+])
+const initial = computed(() => (user.value?.name ?? '?').trim().charAt(0).toUpperCase())
 </script>
 
 <template>
@@ -10,11 +29,16 @@ import { fr } from '@nuxt/ui/locale'
         <img src="/favicon.svg" alt="" width="32" height="32" class="mark">
         <span class="long">TrackMy<em>Travels</em></span><span class="short" aria-hidden="true">TMT</span>
       </NuxtLink>
-      <nav aria-label="Navigation principale">
-        <NuxtLink to="/">Atlas</NuxtLink>
-        <NuxtLink to="/voyages">Voyages</NuxtLink>
-        <NuxtLink to="/stats">Stats</NuxtLink>
-      </nav>
+      <template v-if="loggedIn">
+        <nav aria-label="Navigation principale">
+          <NuxtLink to="/">Atlas</NuxtLink>
+          <NuxtLink to="/voyages">Voyages</NuxtLink>
+          <NuxtLink to="/stats">Stats</NuxtLink>
+        </nav>
+        <UDropdownMenu :items="menu" :content="{ align: 'end' }">
+          <button type="button" class="avatar" :aria-label="`Compte de ${user?.name}`">{{ initial }}</button>
+        </UDropdownMenu>
+      </template>
     </header>
     <NuxtPage />
   </div>
@@ -46,6 +70,19 @@ import { fr } from '@nuxt/ui/locale'
 .short { display: none; }
 @media (max-width: 420px) { .long { display: none; } .short { display: inline; } }
 nav { display: flex; gap: 1.25rem; }
+@media (max-width: 480px) { .topbar { gap: 1rem; padding-inline: 1rem; } nav { gap: 0.9rem; } }
+.avatar {
+  margin-left: auto;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--sand);
+  background: var(--ocean);
+  color: var(--sand);
+  font: 700 0.9rem/1 var(--font-body);
+  cursor: pointer;
+  flex: none;
+}
 nav a { color: var(--mist); text-decoration: none; }
 nav a.router-link-active:not([href="/"]), nav a.router-link-exact-active { color: var(--ink); text-decoration: underline; text-decoration-color: var(--glow); text-underline-offset: 6px; }
 </style>

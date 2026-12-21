@@ -13,12 +13,33 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-// Toutes les données portent un user_id vers cette table, pour pouvoir
-// ajouter des comptes plus tard sans migration lourde.
-// Pour l'instant, un seul utilisateur « par défaut » est créé au démarrage.
+export const roleEnum = pgEnum('user_role', ['admin', 'user'])
+
+// Toutes les données portent un user_id vers cette table : chaque compte ne voit que les siennes.
+// email et password_hash sont vides tant que le compte du premier lancement n'est pas créé.
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
+  email: text('email').unique(),
+  passwordHash: text('password_hash'),
+  role: roleEnum('role').notNull().default('user'),
+  // Incrémenté à chaque changement de mot de passe : les sessions ouvertes avant sont refusées.
+  sessionVersion: integer('session_version').notNull().default(1),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const authTokenKindEnum = pgEnum('auth_token_kind', ['invite', 'reset'])
+
+// Liens d'invitation et de réinitialisation, à usage unique. On ne garde que l'empreinte SHA-256 du jeton.
+export const authTokens = pgTable('auth_tokens', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: authTokenKindEnum('kind').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  // Compte visé par une réinitialisation ; vide pour une invitation.
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 

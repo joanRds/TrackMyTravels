@@ -1,10 +1,12 @@
+import type { FeatureCollection, Geometry } from 'geojson'
+
 export interface CountryFeatureProps {
   code: string
   name: string
   continent: string
 }
 
-export type CountryCollection = GeoJSON.FeatureCollection<GeoJSON.Geometry, CountryFeatureProps>
+export type CountryCollection = FeatureCollection<Geometry, CountryFeatureProps>
 
 export const continentsFr: Record<string, string> = {
   Africa: 'Afrique',

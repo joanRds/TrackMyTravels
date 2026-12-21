@@ -4,9 +4,9 @@ import { and, eq, isNotNull } from 'drizzle-orm'
 // - manual : cochés à la main
 // - fromTrips : présents dans une étape d'un voyage terminé
 // - planned : présents seulement dans des voyages prévus
-export default defineEventHandler(async () => {
+export default defineEventHandler(async (event) => {
   const db = useDb()
-  const userId = await getCurrentUserId()
+  const userId = await getCurrentUserId(event)
 
   const manualRows = await db
     .select({ code: schema.visitedCountries.countryCode })

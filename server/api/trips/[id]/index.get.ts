@@ -3,7 +3,7 @@ import { asc, inArray, eq } from 'drizzle-orm'
 // Un voyage complet : ses étapes dans l'ordre, les lieux à voir de chaque étape, et ses photos.
 export default defineEventHandler(async (event) => {
   const db = useDb()
-  const userId = await getCurrentUserId()
+  const userId = await getCurrentUserId(event)
   const trip = await findOwnedTrip(parseId(getRouterParam(event, 'id')), userId)
 
   const steps = await db

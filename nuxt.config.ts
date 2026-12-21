@@ -2,7 +2,7 @@
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   devtools: { enabled: true },
-  modules: ['@nuxt/ui'],
+  modules: ['@nuxt/ui', 'nuxt-auth-utils'],
   // Polices et icônes embarquées : l'app ne dépend d'aucun service externe (utile sur le Pi).
   ui: { fonts: false },
   icon: { serverBundle: { collections: ['lucide'] }, clientBundle: { scan: true } },
@@ -30,5 +30,15 @@ export default defineNuxtConfig({
     uploadDir: './data/uploads',
     // Recherche en ligne des petits lieux (OpenStreetMap). Vide pour la désactiver.
     photonUrl: 'https://photon.komoot.io/api/',
+    // Derrière un proxy (Render, Caddy…), lire l'IP du visiteur dans X-Forwarded-For pour limiter les essais.
+    trustProxy: false,
+    session: {
+      maxAge: 60 * 60 * 24 * 30,
+      // NUXT_SESSION_COOKIE_SECURE=false pour un accès en http simple sur le réseau local.
+      cookie: { secure: true, sameSite: 'lax', httpOnly: true },
+    },
+  },
+  routeRules: {
+    '/**': { headers: { 'referrer-policy': 'same-origin', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY' } },
   },
 })
