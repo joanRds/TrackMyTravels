@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { continentsFr, type CountriesState } from '~/composables/useCountries'
 
-useHead({ title: 'Mon atlas · FollowMyTravels' })
+useHead({ title: 'Mon atlas · TrackMyTravels' })
 
 const { data: shapes } = useCountryShapes()
 const { data: state, refresh } = await useFetch<CountriesState>('/api/countries', {
@@ -253,19 +253,6 @@ h1 {
 }
 .add input::placeholder { color: var(--mist); opacity: 0.7; }
 
-.btn {
-  border: 1px solid var(--shoal);
-  background: transparent;
-  border-radius: 6px;
-  padding: 0.5rem 0.9rem;
-  cursor: pointer;
-}
-.btn:hover { border-color: var(--mist); }
-.btn--primary { background: var(--sand); border-color: var(--sand); color: var(--abyss); font-weight: 700; }
-.btn--primary:hover { background: #f3e2bb; border-color: #f3e2bb; }
-.btn--quiet { border-color: transparent; color: var(--mist); }
-
-.error { margin: 0; color: #ffb4a2; }
 
 .continent + .continent { margin-top: 1.25rem; }
 .continent h3 {

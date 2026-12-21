@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import { formatRange, type TripSummary } from '~/composables/useTravel'
+
+const props = defineProps<{ trip: TripSummary; countries: string }>()
+const dates = computed(() => formatRange(props.trip.startDate, props.trip.endDate) || 'Dates à définir')
+// Un point par étape sur le fil d'itinéraire (au plus 12 pour rester lisible).
+const dots = computed(() => Math.min(props.trip.stepCount, 12))
+</script>
+
+<template>
+  <NuxtLink :to="`/voyages/${trip.id}`" class="row" :class="`row--${trip.status}`">
+    <div class="main">
+      <h4>{{ trip.title }}</h4>
+      <p class="meta">
+        <span>{{ dates }}</span>
+        <span v-if="countries">{{ countries }}</span>
+      </p>
+    </div>
+    <div class="thread" :aria-label="`${trip.stepCount} étape${trip.stepCount > 1 ? 's' : ''}`">
+      <template v-if="dots">
+        <span v-for="i in dots" :key="i" class="dot" />
+      </template>
+      <span v-else class="no-steps">Aucune étape</span>
+    </div>
+  </NuxtLink>
+</template>
+
+<style scoped>
+.row {
+  display: grid;
+  grid-template-columns: 1fr minmax(8rem, 14rem);
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--shoal);
+  color: var(--ink);
+  text-decoration: none;
+}
+.row:hover h4 { color: var(--sand); }
+h4 { font-family: var(--font-display); font-size: var(--step-1); font-weight: 600; margin: 0; }
+.meta { margin: 0.2rem 0 0; color: var(--mist); display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
+
+/* Fil d'itinéraire : des points reliés par un trait lumineux */
+.thread {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 1rem;
+}
+.thread::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  border-top: 2px solid var(--glow);
+  box-shadow: 0 0 8px var(--glow);
+  opacity: 0.8;
+}
+.dot {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--abyss);
+  border: 2px solid var(--glow);
+}
+.row--planned .thread::before { border-top-style: dashed; box-shadow: none; opacity: 0.6; }
+.row--planned .dot { border-color: var(--sand); }
+.no-steps { color: var(--mist); font-size: var(--step--1); margin-left: auto; }
+.thread:has(.no-steps)::before { display: none; }
+
+@media (max-width: 600px) {
+  .row { grid-template-columns: 1fr; gap: 0.6rem; }
+}
+</style>

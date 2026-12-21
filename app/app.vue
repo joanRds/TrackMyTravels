@@ -1,9 +1,12 @@
 <template>
   <div class="shell">
     <header class="topbar">
-      <NuxtLink to="/" class="wordmark">FollowMyTravels</NuxtLink>
+      <NuxtLink to="/" class="wordmark" aria-label="TrackMyTravels, accueil">
+        <span class="long">TrackMyTravels</span><span class="short" aria-hidden="true">TMT</span>
+      </NuxtLink>
       <nav aria-label="Navigation principale">
         <NuxtLink to="/">Atlas</NuxtLink>
+        <NuxtLink to="/voyages">Voyages</NuxtLink>
       </nav>
     </header>
     <NuxtPage />
@@ -29,7 +32,9 @@
   color: var(--ink);
   text-decoration: none;
 }
+.short { display: none; }
+@media (max-width: 420px) { .long { display: none; } .short { display: inline; } }
 nav { display: flex; gap: 1.25rem; }
 nav a { color: var(--mist); text-decoration: none; }
-nav a.router-link-exact-active { color: var(--ink); text-decoration: underline; text-decoration-color: var(--glow); text-underline-offset: 6px; }
+nav a.router-link-active:not([href="/"]), nav a.router-link-exact-active { color: var(--ink); text-decoration: underline; text-decoration-color: var(--glow); text-underline-offset: 6px; }
 </style>

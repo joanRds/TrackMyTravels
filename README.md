@@ -1,4 +1,4 @@
-# FollowMyTravels
+# TrackMyTravels
 
 Application web auto-hébergée pour suivre ses voyages (carnet de bord des voyages passés et planification des prochains), avec une carte du monde des pays visités.
 
@@ -10,7 +10,7 @@ Prérequis : Docker et le plugin Compose.
 
 ```bash
 git clone https://github.com/joanRds/FollowMyTravels.git
-cd FollowMyTravels
+cd FollowMyTravels   # le dépôt garde son nom, l’app s’appelle TrackMyTravels
 cp .env.example .env      # puis change POSTGRES_PASSWORD
 docker compose up -d --build
 ```

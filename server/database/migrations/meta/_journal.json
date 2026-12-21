@@ -15,6 +15,13 @@
       "when": 1797857318048,
       "tag": "0001_trips",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797857920810,
+      "tag": "0002_transport",
+      "breakpoints": true
     }
   ]
 }

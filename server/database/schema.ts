@@ -47,6 +47,18 @@ export const trips = pgTable(
   (t) => [index('trips_user_idx').on(t.userId)],
 )
 
+// Moyen de transport utilisé pour arriver à une étape (depuis l'étape précédente).
+export const transportMode = pgEnum('transport_mode', [
+  'plane',
+  'train',
+  'bus',
+  'car',
+  'boat',
+  'bike',
+  'walk',
+  'other',
+])
+
 // Étape d'un voyage : une ville ou un lieu, dans l'ordre du parcours.
 export const steps = pgTable(
   'steps',
@@ -61,6 +73,7 @@ export const steps = pgTable(
     countryCode: char('country_code', { length: 2 }), // ISO 3166-1 alpha-2
     lat: doublePrecision('lat'),
     lng: doublePrecision('lng'),
+    transport: transportMode('transport'),
     arrivalDate: date('arrival_date'),
     departureDate: date('departure_date'),
     accommodationName: text('accommodation_name'),
