@@ -9,8 +9,8 @@ Stack : [Nuxt 4](https://nuxt.com) (Vue), PostgreSQL 16 avec [Drizzle ORM](https
 Prérequis : Docker et le plugin Compose.
 
 ```bash
-git clone https://github.com/joanRds/FollowMyTravels.git
-cd FollowMyTravels   # le dépôt garde son nom, l’app s’appelle TrackMyTravels
+git clone https://github.com/joanRds/TrackMyTravels.git
+cd TrackMyTravels
 cp .env.example .env      # puis change POSTGRES_PASSWORD
 docker compose up -d --build
 ```
