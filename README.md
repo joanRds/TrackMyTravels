@@ -11,11 +11,11 @@ Prérequis : Docker et le plugin Compose.
 ```bash
 git clone https://github.com/joanRds/FollowMyTravels.git
 cd FollowMyTravels
-cp .env.example .env      # puis changez POSTGRES_PASSWORD
+cp .env.example .env      # puis change POSTGRES_PASSWORD
 docker compose up -d --build
 ```
 
-L'app est ensuite sur http://localhost:3000 (ou `http://<ip-du-pi>:3000` depuis le réseau local). Le port se change avec `APP_PORT` dans `.env`.
+L'app est ensuite sur http://localhost:3000 (ou `http://<ip-du-pi>:3000` depuis le réseau local). Tu peux changer le port avec `APP_PORT` dans `.env`.
 
 Au démarrage, l'app applique toute seule les migrations de la base.
 
@@ -46,7 +46,7 @@ docker compose up -d db                       # ou un Postgres local
 NUXT_DATABASE_URL=postgres://travels:travels@localhost:5432/travels npm run dev
 ```
 
-Après une modification de `server/database/schema.ts`, générez la migration avec `npm run db:generate` et committez le fichier SQL créé.
+Après une modification de `server/database/schema.ts`, génère la migration avec `npm run db:generate` et committe le fichier SQL créé.
 
 ## Prévu pour plusieurs comptes
 
