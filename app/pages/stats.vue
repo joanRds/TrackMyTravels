@@ -114,7 +114,6 @@ const dashSvg = (mode: string) => {
         <div class="tile">
           <dt>Jours de voyage</dt>
           <dd>{{ fmt(stats.totalDays) }}</dd>
-          <p>sur les voyages datés</p>
         </div>
         <div class="tile">
           <dt>Distance parcourue</dt>
