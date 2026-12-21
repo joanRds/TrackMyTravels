@@ -162,13 +162,11 @@ def build():
         stars.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r}" fill="#e8d9b0" fill-opacity="{o}"/>')
 
     # Texte
-    tm, w1 = text_path('TrackMy', 'LiberationSerif-Regular.ttf', 92, 72, 262)
-    tv, w2 = text_path('Travels', 'LiberationSerif-Italic.ttf', 92, 72 + w1, 262)
-    tag, _ = text_path('CARNET DE BORD', 'LiberationSans-Regular.ttf', 21, 76, 308, tracking=7.5)
-    sub, _ = text_path('Tes voyages, ton atlas, ton carnet.', 'LiberationSerif-Italic.ttf', 24, 76, 352)
+    tm, w1 = text_path('TrackMy', 'LiberationSerif-Regular.ttf', 92, 72, 296)
+    tv, w2 = text_path('Travels', 'LiberationSerif-Italic.ttf', 92, 72 + w1, 296)
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-labelledby="t">
-  <title id="t">TrackMyTravels, carnet de bord</title>
+  <title id="t">TrackMyTravels</title>
   <defs>
     <radialGradient id="bg" cx="76%" cy="55%" r="85%">
       <stop offset="0" stop-color="#1d4b57"/>
@@ -221,7 +219,7 @@ def build():
     <circle cx="{GX}" cy="{GY}" r="{R + 14}" fill="none" stroke="#cdb98a" stroke-opacity=".18" stroke-width="1"/>
 
     <!-- Logo -->
-    <g transform="translate(66 52) scale(.44)">
+    <g transform="translate(66 86) scale(.44)">
       <rect x="10" y="10" width="280" height="280" rx="64" fill="#0d2a33" stroke="#cdb98a" stroke-opacity=".5" stroke-width="3"/>
       <circle cx="150" cy="150" r="78" fill="url(#ocean)"/>
       <g clip-path="url(#logoClip)" fill="none" stroke="#cdb98a" stroke-opacity=".45" stroke-width="2">
@@ -240,8 +238,6 @@ def build():
     <!-- Texte, en chemins -->
     <g fill="#e8d9b0">{tm}</g>
     <g fill="#ffd166">{tv}</g>
-    <g fill="#8fb3b8">{tag}</g>
-    <g fill="#c9d8d5" fill-opacity=".85">{sub}</g>
   </g>
   <rect x=".75" y=".75" width="{W - 1.5}" height="{H - 1.5}" rx="27.5" fill="none" stroke="#cdb98a" stroke-opacity=".28" stroke-width="1.5"/>
 </svg>

@@ -14,7 +14,7 @@ function fillDemo() {
 </script>
 
 <template>
-  <AuthShell title="Connexion" lead="Retrouve ton atlas et ton carnet de voyages.">
+  <AuthShell title="Connexion">
     <UAlert
       v-if="status?.demo"
       class="mb-5"

@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="TrackMyTravels, carnet de bord" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="TrackMyTravels" width="100%"></p>
 
 # TrackMyTravels
 
