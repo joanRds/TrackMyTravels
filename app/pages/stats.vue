@@ -84,10 +84,7 @@ const years = computed(() => {
 const maxYear = computed(() => Math.max(1, ...(stats.value?.tripsPerYear ?? []).map((y) => y.trips)))
 const maxKm = computed(() => Math.max(1, ...(stats.value?.distanceByTransport ?? []).map((t) => t.km)))
 const transportLabel = (mode: string) => (mode in transports ? transports[mode as Transport].label : 'Transport non précisé')
-const dashSvg = (mode: string) => {
-  const dash = mode in transports ? transports[mode as Transport].dash : [4, 1, 1, 1]
-  return dash.length < 2 ? undefined : dash.map((d) => d * 2.4).join(' ')
-}
+const transportIcon = (mode: string) => (mode in transports ? transports[mode as Transport].icon : 'i-lucide-route')
 </script>
 
 <template>
@@ -160,7 +157,7 @@ const dashSvg = (mode: string) => {
         <ul v-else class="bars">
           <li v-for="t in stats.distanceByTransport" :key="t.mode" :title="`${plural(t.legs, 'trajet', 'trajets')}`">
             <span class="bar-name">
-              <svg width="24" height="6" aria-hidden="true"><line x1="0" y1="3" x2="24" y2="3" :stroke-dasharray="dashSvg(t.mode)" /></svg>
+              <UIcon :name="transportIcon(t.mode)" class="bar-icon" aria-hidden="true" />
               {{ transportLabel(t.mode) }}
             </span>
             <span class="bar-track"><span class="bar bar--glow" :style="{ width: `${Math.max(1, (t.km / maxKm) * 100)}%` }" /></span>
@@ -300,7 +297,7 @@ h2 { font-size: var(--step-1); margin-bottom: 1.25rem; }
 .bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
 .bars li { display: grid; grid-template-columns: 9.5rem 1fr 5.5rem; align-items: center; gap: 0.75rem; }
 .bar-name { display: flex; align-items: center; gap: 0.5rem; }
-.bar-name svg line { stroke: var(--glow); stroke-width: 2.4; }
+.bar-icon { color: var(--gold); width: 1.1rem; height: 1.1rem; flex: none; filter: drop-shadow(0 0 3px rgb(255 209 102 / 0.5)); }
 .bar-track { height: 12px; display: block; }
 .bar-track--meter { background: var(--shoal); border-radius: 4px; overflow: hidden; }
 .bar { display: block; height: 100%; background: var(--sand); border-radius: 0 4px 4px 0; }

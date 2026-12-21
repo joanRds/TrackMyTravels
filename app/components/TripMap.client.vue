@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { CountryCollection } from '~/composables/useCountries'
 import { photoUrl, transports, type Photo, type Step, type Transport } from '~/composables/useTravel'
+import { transportSvgBodies } from '~/utils/transportIcons'
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -25,51 +26,103 @@ let map: maplibregl.Map | undefined
 let markers: maplibregl.Marker[] = []
 let pickedMarker: maplibregl.Marker | undefined
 let photoMarkers: maplibregl.Marker[] = []
+let legMarkers: { marker: maplibregl.Marker; a: [number, number]; b: [number, number] }[] = []
 // map.loaded() repasse à false pendant les rendus : on garde notre propre indicateur.
 let ready = false
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 const located = computed(() => props.steps.filter((s) => s.lat != null && s.lng != null))
 
-// Arc de grand cercle entre deux points, pour les trajets en avion.
-function greatCircle(a: [number, number], b: [number, number], n = 48): [number, number][] {
-  const rad = Math.PI / 180
-  const [l1, p1] = [a[0] * rad, a[1] * rad]
-  const [l2, p2] = [b[0] * rad, b[1] * rad]
-  const d = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2))
-  if (d === 0) return [a, b]
+interface Leg {
+  a: [number, number]
+  b: [number, number]
+  transport: Transport
+}
+
+function legs(): Leg[] {
+  const pts = located.value
+  const out: Leg[] = []
+  for (let i = 1; i < pts.length; i++) {
+    const a: [number, number] = [pts[i - 1]!.lng!, pts[i - 1]!.lat!]
+    const b: [number, number] = [pts[i]!.lng!, pts[i]!.lat!]
+    // Évite le grand détour par l'antiméridien (Tokyo → Los Angeles passe par le Pacifique).
+    if (b[0] - a[0] > 180) b[0] -= 360
+    else if (b[0] - a[0] < -180) b[0] += 360
+    out.push({ a, b, transport: pts[i]!.transport ?? 'other' })
+  }
+  return out
+}
+
+// Les vols sont dessinés en arc : point de contrôle décalé sur le côté, au milieu du trajet.
+function arcControl(a: [number, number], b: [number, number]): [number, number] {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]]
+  const k = 0.22
+  return [(a[0] + b[0]) / 2 - dy * k, (a[1] + b[1]) / 2 + dx * k]
+}
+
+function arc(a: [number, number], b: [number, number], n = 40): [number, number][] {
+  const c = arcControl(a, b)
   const pts: [number, number][] = []
   for (let i = 0; i <= n; i++) {
-    const f = i / n
-    const A = Math.sin((1 - f) * d) / Math.sin(d)
-    const B = Math.sin(f * d) / Math.sin(d)
-    const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2)
-    const y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2)
-    const z = A * Math.sin(p1) + B * Math.sin(p2)
-    pts.push([Math.atan2(y, x) / rad, Math.atan2(z, Math.sqrt(x * x + y * y)) / rad])
-  }
-  // Évite le saut à l'antiméridien
-  for (let i = 1; i < pts.length; i++) {
-    while (pts[i]![0] - pts[i - 1]![0] > 180) pts[i]![0] -= 360
-    while (pts[i]![0] - pts[i - 1]![0] < -180) pts[i]![0] += 360
+    const t = i / n
+    const u = 1 - t
+    pts.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]])
   }
   return pts
 }
 
-function routeData(): GeoJSON.FeatureCollection {
-  const feats: GeoJSON.Feature[] = []
-  const pts = located.value
-  for (let i = 1; i < pts.length; i++) {
-    const a: [number, number] = [pts[i - 1]!.lng!, pts[i - 1]!.lat!]
-    const b: [number, number] = [pts[i]!.lng!, pts[i]!.lat!]
-    const transport: Transport = pts[i]!.transport ?? 'other'
-    feats.push({
-      type: 'Feature',
-      properties: { transport },
-      geometry: { type: 'LineString', coordinates: transport === 'plane' ? greatCircle(a, b) : [a, b] },
-    })
+// Milieu du trajet et cap (en degrés depuis le nord) pour poser l'icône du transport.
+function legMiddle(l: Leg): { at: [number, number]; bearing: number } {
+  let at: [number, number] = [(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2]
+  if (l.transport === 'plane') {
+    const c = arcControl(l.a, l.b)
+    at = [0.25 * l.a[0] + 0.5 * c[0] + 0.25 * l.b[0], 0.25 * l.a[1] + 0.5 * c[1] + 0.25 * l.b[1]]
   }
-  return { type: 'FeatureCollection', features: feats }
+  const dx = (l.b[0] - l.a[0]) * Math.cos((at[1] * Math.PI) / 180)
+  const dy = l.b[1] - l.a[1]
+  return { at, bearing: (Math.atan2(dx, dy) * 180) / Math.PI }
+}
+
+function routeData(): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: legs().map((l) => ({
+      type: 'Feature',
+      properties: { plane: l.transport === 'plane' },
+      geometry: { type: 'LineString', coordinates: l.transport === 'plane' ? arc(l.a, l.b) : [l.a, l.b] },
+    })),
+  }
+}
+
+function renderLegIcons() {
+  legMarkers.forEach((m) => m.marker.remove())
+  legMarkers = legs().map((l) => {
+    const { at, bearing } = legMiddle(l)
+    const node = document.createElement('div')
+    node.className = 'leg-marker'
+    node.title = transports[l.transport].label
+    node.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${transportSvgBodies[l.transport]}</svg>`
+    const marker = new maplibregl.Marker({
+      element: node,
+      // L'icône d'avion regarde vers le nord-est : on la tourne dans le sens du vol.
+      rotation: l.transport === 'plane' ? bearing - 45 : 0,
+      rotationAlignment: l.transport === 'plane' ? 'map' : 'viewport',
+    })
+      .setLngLat(at)
+      .addTo(map!)
+    return { marker, a: l.a, b: l.b }
+  })
+  updateLegIcons()
+}
+
+// Sur un trajet trop court à l'écran, l'icône cacherait les numéros d'étape.
+function updateLegIcons() {
+  if (!map) return
+  for (const m of legMarkers) {
+    const pa = map.project(m.a)
+    const pb = map.project(m.b)
+    m.marker.getElement().style.visibility = Math.hypot(pa.x - pb.x, pa.y - pb.y) < 70 ? 'hidden' : ''
+  }
 }
 
 function countriesData(): CountryCollection {
@@ -162,16 +215,22 @@ onMounted(() => {
           layout: { 'line-cap': 'round' },
           paint: { 'line-color': glow, 'line-width': 9, 'line-blur': 8, 'line-opacity': 0.35 },
         },
-        ...(Object.keys(transports) as Transport[]).map(
-          (t): maplibregl.LayerSpecification => ({
-            id: `route-${t}`,
-            type: 'line',
-            source: 'route',
-            filter: ['==', ['get', 'transport'], t],
-            layout: { 'line-cap': 'butt' },
-            paint: { 'line-color': glow, 'line-width': 2.4, 'line-dasharray': transports[t].dash },
-          }),
-        ),
+        // Un seul trait pour tous les trajets ; les vols, en arc, sont en pointillés.
+        {
+          id: 'route',
+          type: 'line',
+          source: 'route',
+          filter: ['!', ['get', 'plane']],
+          layout: { 'line-cap': 'round' },
+          paint: { 'line-color': glow, 'line-width': 2.4 },
+        },
+        {
+          id: 'route-plane',
+          type: 'line',
+          source: 'route',
+          filter: ['get', 'plane'],
+          paint: { 'line-color': glow, 'line-width': 2.4, 'line-dasharray': [2, 2] },
+        },
       ],
     },
     center: [10, 30],
@@ -183,10 +242,12 @@ onMounted(() => {
   map.on('load', () => {
     ready = true
     renderPhotos()
+    renderLegIcons()
     renderMarkers()
     renderPicked()
     fit(false)
   })
+  map.on('zoomend', updateLegIcons)
   map.on('click', (e) => {
     if (!props.picking) return
     const f = map!.queryRenderedFeatures(e.point, { layers: ['land'] })[0]
@@ -200,6 +261,7 @@ watch(
     if (!map || !ready) return
     ;(map.getSource('route') as maplibregl.GeoJSONSource).setData(routeData())
     ;(map.getSource('visited') as maplibregl.GeoJSONSource).setData(countriesData())
+    renderLegIcons()
     renderMarkers()
   },
   { deep: true },
@@ -241,6 +303,17 @@ onBeforeUnmount(() => map?.remove())
   padding: 0;
 }
 .trip-map :deep(.step-marker.is-active) { background: var(--glow); color: var(--abyss); }
+.trip-map :deep(.leg-marker) {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ocean);
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 3px rgb(255 209 102 / 0.55));
+  pointer-events: none;
+}
 .trip-map :deep(.photo-marker) {
   width: 34px;
   height: 34px;

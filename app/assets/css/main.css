@@ -62,6 +62,7 @@
   --shoal: #1f4c56;      /* terres non visitées, surfaces */
   --sand: #e8d2a2;       /* pays visités */
   --glow: #7fe6d3;       /* tracés, sélection, focus */
+  --gold: #ffd166;       /* icônes de transport, comme le tracé du logo */
   --ink: #f1e9d8;        /* texte */
   --mist: #9db7b4;       /* texte secondaire */
 

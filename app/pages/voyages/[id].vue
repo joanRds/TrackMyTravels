@@ -226,7 +226,6 @@ async function setCover(photoId: string) {
   await saveTrip({ coverPhotoId: photoId })
 }
 
-const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) => d * 2.4).join(' '))
 </script>
 
 <template>
@@ -274,9 +273,7 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
         <ol class="steps">
           <li v-for="(step, i) in trip.steps" :id="`step-${step.id}`" :key="step.id" class="step-item">
             <div v-if="step.transport" class="leg">
-              <svg width="28" height="6" aria-hidden="true">
-                <line x1="0" y1="3" x2="28" y2="3" :stroke-dasharray="dashSvg(transports[step.transport].dash)" />
-              </svg>
+              <UIcon :name="transports[step.transport].icon" class="leg-icon" aria-hidden="true" />
               {{ transports[step.transport].label }}
             </div>
 
@@ -489,7 +486,7 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
   font-size: var(--step--1);
   padding: 0.35rem 0 0.35rem 0.25rem;
 }
-.leg svg line { stroke: var(--glow); stroke-width: 2.4; }
+.leg-icon { color: var(--gold); width: 1.15rem; height: 1.15rem; filter: drop-shadow(0 0 3px rgb(255 209 102 / 0.5)); }
 
 .step {
   display: grid;
