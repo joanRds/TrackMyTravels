@@ -7,15 +7,53 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 maplibregl.setWorkerUrl(workerUrl)
 import type { CountryCollection, CountriesState } from '~/composables/useCountries'
 
+// Un voyage : ses points [lng, lat, 1 si on y arrive en avion].
+export interface AtlasRoute {
+  id: string
+  title: string
+  status: 'planned' | 'done'
+  points: [number, number, number][]
+}
+
 const props = defineProps<{
   shapes: CountryCollection
   state: CountriesState
   selected: string | null
+  routes?: AtlasRoute[]
+  showRoutes?: boolean
 }>()
 const emit = defineEmits<{ select: [code: string | null] }>()
 
 const el = ref<HTMLDivElement>()
 let map: maplibregl.Map | undefined
+
+// Lignes des voyages : les vols sont des arcs, comme sur la carte d'un voyage ; longitudes dépliées
+// pour éviter le tour du monde à l'antiméridien.
+function routeFeatures() {
+  const features: GeoJSON.Feature<GeoJSON.LineString>[] = []
+  for (const r of props.routes ?? []) {
+    for (let i = 1; i < r.points.length; i++) {
+      const a = r.points[i - 1]!
+      const b = r.points[i]!
+      let bx = b[0]
+      if (bx - a[0] > 180) bx -= 360
+      else if (bx - a[0] < -180) bx += 360
+      const plane = b[2] === 1
+      const coords: [number, number][] = [[a[0], a[1]]]
+      if (plane) {
+        const mx = (a[0] + bx) / 2, my = (a[1] + b[1]) / 2
+        const dx = bx - a[0], dy = b[1] - a[1]
+        const cx = mx + dy * 0.22, cy = my - dx * 0.22
+        for (let t = 1 / 24; t < 1; t += 1 / 24) {
+          coords.push([(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * cx + t * t * bx, (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * cy + t * t * b[1]])
+        }
+      }
+      coords.push([bx, b[1]])
+      features.push({ type: 'Feature', properties: { tripId: r.id, title: r.title, status: r.status, plane }, geometry: { type: 'LineString', coordinates: coords } })
+    }
+  }
+  return { type: 'FeatureCollection' as const, features }
+}
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
@@ -68,7 +106,7 @@ onMounted(() => {
     style: {
       version: 8,
       projection: { type: 'globe' },
-      sources: { countries: { type: 'geojson', data: withStatus() } },
+      sources: { countries: { type: 'geojson', data: withStatus() }, routes: { type: 'geojson', data: routeFeatures() } },
       layers: [
         { id: 'ocean', type: 'background', paint: { 'background-color': css('--ocean') } },
         {
@@ -100,6 +138,58 @@ onMounted(() => {
           },
         },
         {
+          // Liseré sombre sous les lignes : elles restent lisibles sur les pays en sable.
+          id: 'routes-casing',
+          type: 'line',
+          source: 'routes',
+          layout: { visibility: props.showRoutes === false ? 'none' : 'visible', 'line-cap': 'round' },
+          paint: { 'line-color': css('--abyss'), 'line-width': 3.4, 'line-opacity': 0.55, 'line-blur': 0.6 },
+        },
+        {
+          id: 'routes-planned',
+          type: 'line',
+          source: 'routes',
+          filter: ['==', ['get', 'status'], 'planned'],
+          layout: { visibility: props.showRoutes === false ? 'none' : 'visible', 'line-cap': 'round' },
+          paint: { 'line-color': glow, 'line-width': 1.2, 'line-opacity': 0.55, 'line-dasharray': [1.5, 2.5] },
+        },
+        {
+          id: 'routes-done',
+          type: 'line',
+          source: 'routes',
+          filter: ['all', ['==', ['get', 'status'], 'done'], ['==', ['get', 'plane'], false]],
+          layout: { visibility: props.showRoutes === false ? 'none' : 'visible', 'line-cap': 'round' },
+          paint: {
+            'line-color': css('--gold'),
+            'line-width': 1.6,
+            'line-opacity': 0.9,
+            'line-dasharray': [1, 0],
+          },
+        },
+        {
+          id: 'routes-planes',
+          type: 'line',
+          source: 'routes',
+          filter: ['all', ['==', ['get', 'status'], 'done'], ['==', ['get', 'plane'], true]],
+          layout: { visibility: props.showRoutes === false ? 'none' : 'visible' },
+          paint: { 'line-color': css('--gold'), 'line-width': 1.6, 'line-opacity': 0.95, 'line-dasharray': [2, 2] },
+        },
+        {
+          id: 'routes-hover',
+          type: 'line',
+          source: 'routes',
+          filter: ['==', ['get', 'tripId'], ''],
+          layout: { visibility: props.showRoutes === false ? 'none' : 'visible', 'line-cap': 'round' },
+          paint: { 'line-color': css('--gold'), 'line-width': 3, 'line-opacity': 1 },
+        },
+        {
+          id: 'routes-hit',
+          type: 'line',
+          source: 'routes',
+          layout: { visibility: props.showRoutes === false ? 'none' : 'visible' },
+          paint: { 'line-width': 14, 'line-opacity': 0 },
+        },
+        {
           id: 'selected-glow',
           type: 'line',
           source: 'countries',
@@ -129,7 +219,39 @@ onMounted(() => {
     map!.setPaintProperty('land', 'fill-opacity', 1)
   })
 
+  // Survol d'un trajet : il s'épaissit ; clic : nom du voyage et lien.
+  let popup: maplibregl.Popup | undefined
+  map.on('mousemove', 'routes-hit', (e) => {
+    const id = (e.features?.[0]?.properties?.tripId as string) ?? ''
+    map!.setFilter('routes-hover', ['==', ['get', 'tripId'], id])
+    map!.getCanvas().style.cursor = 'pointer'
+  })
+  map.on('mouseleave', 'routes-hit', () => {
+    map!.setFilter('routes-hover', ['==', ['get', 'tripId'], ''])
+    map!.getCanvas().style.cursor = ''
+  })
   map.on('click', (e) => {
+    if (map!.getLayoutProperty('routes-hit', 'visibility') !== 'none') {
+      const hit = map!.queryRenderedFeatures(e.point, { layers: ['routes-hit'] })[0]
+      if (hit) {
+        popup?.remove()
+        const box = document.createElement('div')
+        box.className = 'route-pop'
+        const title = document.createElement('strong')
+        title.textContent = String(hit.properties?.title ?? '')
+        const link = document.createElement('a')
+        link.href = `/voyages/${encodeURIComponent(String(hit.properties?.tripId))}`
+        link.textContent = 'Ouvrir le voyage'
+        link.addEventListener('click', (ev) => {
+          ev.preventDefault()
+          navigateTo(link.getAttribute('href')!)
+        })
+        box.append(title, link)
+        popup = new maplibregl.Popup({ closeButton: false, offset: 8, className: 'route-popup' }).setLngLat(e.lngLat).setDOMContent(box).addTo(map!)
+        return
+      }
+    }
+    popup?.remove()
     const f = map!.queryRenderedFeatures(e.point, { layers: ['land', 'planned'] })[0]
     emit('select', (f?.properties?.code as string) ?? null)
   })
@@ -160,6 +282,18 @@ function centerOf(code: string): [number, number] | null {
 }
 
 watch(
+  () => props.routes,
+  () => (map?.getSource('routes') as maplibregl.GeoJSONSource | undefined)?.setData(routeFeatures()),
+  { deep: true },
+)
+watch(
+  () => props.showRoutes,
+  (on) => {
+    for (const id of ['routes-casing', 'routes-planned', 'routes-done', 'routes-planes', 'routes-hover', 'routes-hit']) map?.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none')
+  },
+)
+
+watch(
   () => props.selected,
   (code) => {
     const c = code && centerOf(code)
@@ -183,5 +317,9 @@ onBeforeUnmount(() => map?.remove())
   box-shadow: none;
 }
 .atlas-map :deep(.maplibregl-ctrl-group button + button) { border-top-color: var(--ocean); }
+.atlas-map :deep(.route-popup .maplibregl-popup-content) { background: var(--abyss); color: var(--ink); border: 1px solid var(--shoal); border-radius: 8px; padding: 0.55rem 0.8rem; box-shadow: 0 6px 20px rgb(0 0 0 / 0.5); }
+.atlas-map :deep(.route-popup .maplibregl-popup-tip) { border-top-color: var(--abyss); border-bottom-color: var(--abyss); }
+.atlas-map :deep(.route-pop) { display: flex; flex-direction: column; gap: 0.2rem; }
+.atlas-map :deep(.route-pop a) { color: var(--glow); font-size: 0.85rem; }
 .atlas-map :deep(.maplibregl-ctrl-icon) { filter: invert(0.9) sepia(0.3); }
 </style>

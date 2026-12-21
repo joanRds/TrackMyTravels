@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import 'flag-icons/css/flag-icons.min.css'
+import type { AtlasRoute } from '~/components/AtlasMap.client.vue'
 import { continentsFr, type CountriesState } from '~/composables/useCountries'
 
 useHead({ title: 'Mon atlas · TrackMyTravels' })
@@ -7,6 +8,14 @@ useHead({ title: 'Mon atlas · TrackMyTravels' })
 const { data: shapes } = useCountryShapes()
 const { data: state, refresh } = await useFetch<CountriesState>('/api/countries', {
   default: () => ({ manual: [], fromTrips: [], planned: [] }),
+})
+
+const { data: routes } = await useFetch<AtlasRoute[]>('/api/routes', { default: () => [] })
+// Afficher les trajets : activé par défaut, choix gardé dans le navigateur.
+const showRoutes = ref(true)
+onMounted(() => {
+  showRoutes.value = localStorage.getItem('tmt-atlas-routes') !== '0'
+  watch(showRoutes, (v) => localStorage.setItem('tmt-atlas-routes', v ? '1' : '0'))
 })
 
 const selected = ref<string | null>(null)
@@ -117,8 +126,13 @@ watch(picked, (code) => {
         :shapes="shapes"
         :state="state"
         :selected="selected"
+        :routes="routes"
+        :show-routes="showRoutes"
         @select="selected = $event"
       />
+      <div v-if="routes.length" class="map-options">
+        <USwitch v-model="showRoutes" label="Afficher les trajets" size="sm" />
+      </div>
     </div>
 
     <aside class="panel">
@@ -204,6 +218,17 @@ watch(picked, (code) => {
   height: calc(100dvh - 3.4rem);
 }
 
+.map-options {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 2;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(7 28 35 / 0.85);
+  border: 1px solid var(--shoal);
+  font-size: var(--step--1);
+}
 .map-stage {
   position: relative;
   grid-column: 2;
