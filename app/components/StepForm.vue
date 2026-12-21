@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import 'flag-icons/css/flag-icons.min.css'
 import { transports, type Step, type Transport } from '~/composables/useTravel'
 
 export interface StepPayload {
@@ -53,74 +54,90 @@ function clearPosition() {
   emit('clearPick')
 }
 
+const countryItems = computed(() => props.countries.map((c) => ({ label: c.name, value: c.code })))
+const transportItems = computed(() =>
+  (Object.keys(transports) as Transport[]).map((k) => ({ label: transports[k].label, value: k, icon: transports[k].icon })),
+)
 const countryName = computed(() => props.countries.find((c) => c.code === form.countryCode)?.name)
 </script>
 
 <template>
   <form class="form step-form" @submit.prevent="emit('submit', { ...form })">
-    <label class="field">
-      <span>Lieu</span>
-      <input v-model="form.name" required maxlength="200" placeholder="Tokyo, Cinque Terre, Refuge du Goûter…">
-    </label>
+    <UFormField label="Lieu" required>
+      <UInput v-model="form.name" required maxlength="200" placeholder="Tokyo, Cinque Terre, Refuge du Goûter…" class="w-full" />
+    </UFormField>
 
     <div class="position" :class="{ 'is-set': form.lat != null }">
       <template v-if="form.lat != null">
-        <span>Placée sur la carte<template v-if="countryName"> ({{ countryName }})</template>.</span>
-        <button type="button" class="btn btn--quiet btn--small" @click="clearPosition">Retirer la position</button>
+        <span class="flex items-center gap-2">
+          <UIcon name="i-lucide-map-pin" />
+          Placée sur la carte<template v-if="countryName"> ({{ countryName }})</template>.
+        </span>
+        <UButton color="neutral" variant="ghost" size="sm" label="Retirer la position" @click="clearPosition" />
       </template>
-      <span v-else>Clique sur la carte pour placer l’étape et tracer l’itinéraire.</span>
+      <span v-else class="flex items-center gap-2">
+        <UIcon name="i-lucide-mouse-pointer-click" />
+        Clique sur la carte pour placer l’étape et tracer l’itinéraire.
+      </span>
     </div>
 
     <div class="pair">
-      <label class="field">
-        <span>Pays</span>
-        <select v-model="form.countryCode">
-          <option :value="null">Non précisé</option>
-          <option v-for="c in countries" :key="c.code" :value="c.code">{{ c.name }}</option>
-        </select>
-      </label>
-      <label class="field">
-        <span>Pour y aller</span>
-        <select v-model="form.transport">
-          <option :value="null">Non précisé</option>
-          <option v-for="(t, key) in transports" :key="key" :value="key">{{ t.label }}</option>
-        </select>
-      </label>
+      <UFormField label="Pays">
+        <USelectMenu
+          v-model="form.countryCode"
+          :items="countryItems"
+          value-key="value"
+          placeholder="Non précisé"
+          :search-input="{ placeholder: 'Rechercher un pays…' }"
+          clear
+          class="w-full"
+        >
+          <template #leading>
+            <span v-if="form.countryCode" :class="`fi fi-${form.countryCode.toLowerCase()}`" class="flag" aria-hidden="true" />
+          </template>
+          <template #item-leading="{ item }">
+            <span :class="`fi fi-${item.value.toLowerCase()}`" class="flag" aria-hidden="true" />
+          </template>
+        </USelectMenu>
+      </UFormField>
+      <UFormField label="Pour y aller">
+        <USelect
+          v-model="form.transport"
+          :items="transportItems"
+          value-key="value"
+          placeholder="Non précisé"
+          :icon="form.transport ? transports[form.transport].icon : 'i-lucide-route'"
+          class="w-full"
+        />
+      </UFormField>
     </div>
 
     <div class="pair">
-      <label class="field">
-        <span>Arrivée <em>facultatif</em></span>
-        <input v-model="form.arrivalDate" type="date">
-      </label>
-      <label class="field">
-        <span>Départ <em>facultatif</em></span>
-        <input v-model="form.departureDate" type="date" :min="form.arrivalDate || undefined">
-      </label>
+      <UFormField label="Arrivée" hint="facultatif">
+        <DateField v-model="form.arrivalDate" />
+      </UFormField>
+      <UFormField label="Départ" hint="facultatif">
+        <DateField v-model="form.departureDate" :min="form.arrivalDate" />
+      </UFormField>
     </div>
 
     <div class="pair">
-      <label class="field">
-        <span>Hébergement <em>facultatif</em></span>
-        <input v-model="form.accommodationName" maxlength="200" placeholder="Nom de l’hôtel">
-      </label>
-      <label class="field">
-        <span>Adresse <em>facultatif</em></span>
-        <input v-model="form.accommodationAddress" maxlength="500">
-      </label>
+      <UFormField label="Hébergement" hint="facultatif">
+        <UInput v-model="form.accommodationName" maxlength="200" placeholder="Nom de l’hôtel" icon="i-lucide-bed-double" class="w-full" />
+      </UFormField>
+      <UFormField label="Adresse" hint="facultatif">
+        <UInput v-model="form.accommodationAddress" maxlength="500" class="w-full" />
+      </UFormField>
     </div>
 
-    <label class="field">
-      <span>Notes <em>facultatif</em></span>
-      <textarea v-model="form.notes" rows="3" />
-    </label>
+    <UFormField label="Notes" hint="facultatif">
+      <UTextarea v-model="form.notes" :rows="3" autoresize class="w-full" />
+    </UFormField>
 
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
     <div class="actions">
-      <button class="btn btn--primary" type="submit" :disabled="saving">
-        {{ step ? 'Enregistrer l’étape' : 'Ajouter l’étape' }}
-      </button>
-      <button class="btn btn--quiet" type="button" @click="emit('cancel')">Annuler</button>
+      <UButton type="submit" :loading="saving" :label="step ? 'Enregistrer l’étape' : 'Ajouter l’étape'" />
+      <UButton color="neutral" variant="ghost" label="Annuler" @click="emit('cancel')" />
     </div>
   </form>
 </template>
@@ -133,7 +150,7 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
 .position {
   border: 1px dashed var(--shoal);
   border-radius: 6px;
-  padding: 0.6rem 0.8rem;
+  padding: 0.5rem 0.8rem;
   color: var(--mist);
   display: flex;
   flex-wrap: wrap;
@@ -143,4 +160,5 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
 }
 .position.is-set { border-style: solid; border-color: var(--sand); color: var(--ink); }
 .actions { display: flex; gap: 0.5rem; }
+.flag { width: 1.4em; line-height: 1em; border-radius: 2px; flex: none; }
 </style>

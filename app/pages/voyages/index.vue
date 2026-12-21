@@ -35,7 +35,7 @@ const pastByYear = computed(() => {
   <main class="trips">
     <header class="head">
       <h1>Mes voyages</h1>
-      <NuxtLink to="/voyages/nouveau" class="btn btn--primary">Nouveau voyage</NuxtLink>
+      <UButton to="/voyages/nouveau" icon="i-lucide-plus" label="Nouveau voyage" />
     </header>
 
     <p v-if="!trips.length" class="empty">

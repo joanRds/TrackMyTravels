@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import 'flag-icons/css/flag-icons.min.css'
 import { continentsFr, type CountriesState } from '~/composables/useCountries'
 
 useHead({ title: 'Mon atlas · TrackMyTravels' })
@@ -9,8 +10,7 @@ const { data: state, refresh } = await useFetch<CountriesState>('/api/countries'
 })
 
 const selected = ref<string | null>(null)
-const search = ref('')
-const error = ref('')
+const toast = useToast()
 
 const countryIndex = computed(() => {
   const m = new Map<string, { code: string; name: string; continent: string }>()
@@ -72,36 +72,41 @@ const plannedLine = computed(() => {
   return n === 1 ? '1 autre pays est prévu.' : `${n} autres pays sont prévus.`
 })
 
+function failed(message: string) {
+  toast.add({ title: message, description: 'Vérifie que le serveur tourne, puis réessaie.', color: 'error', icon: 'i-lucide-circle-alert' })
+}
 async function mark(code: string) {
-  error.value = ''
   try {
     await $fetch(`/api/countries/${code}`, { method: 'PUT' })
     await refresh()
+    toast.add({ title: `${nameOf(code)} ajouté à tes pays visités`, color: 'primary', icon: 'i-lucide-check' })
   } catch {
-    error.value = `Impossible de marquer ${nameOf(code)}. Vérifie que le serveur tourne, puis réessaie.`
+    failed(`Impossible de marquer ${nameOf(code)}`)
   }
 }
 async function unmark(code: string) {
-  error.value = ''
   try {
     await $fetch(`/api/countries/${code}`, { method: 'DELETE' })
     await refresh()
+    toast.add({ title: `${nameOf(code)} retiré de tes pays visités`, color: 'neutral', icon: 'i-lucide-undo-2' })
   } catch {
-    error.value = `Impossible de retirer ${nameOf(code)}. Vérifie que le serveur tourne, puis réessaie.`
+    failed(`Impossible de retirer ${nameOf(code)}`)
   }
 }
 
-function addFromSearch() {
-  const q = search.value.trim().toLocaleLowerCase('fr')
-  const match = allCountries.value.find((c) => c.name.toLocaleLowerCase('fr') === q)
-  if (!match) {
-    error.value = search.value ? `Aucun pays ne s’appelle « ${search.value} ». Choisis un nom dans la liste.` : ''
-    return
-  }
-  selected.value = match.code
-  search.value = ''
-  if (!visitedSet.value.has(match.code)) mark(match.code)
-}
+// Liste des pays pour la recherche, avec leur drapeau
+const countryItems = computed(() =>
+  allCountries.value
+    .filter((c, i, all) => all.findIndex((x) => x.code === c.code) === i)
+    .map((c) => ({ label: c.name, value: c.code, visited: visitedSet.value.has(c.code) })),
+)
+const picked = ref<string | undefined>(undefined)
+watch(picked, (code) => {
+  if (!code) return
+  selected.value = code
+  if (!visitedSet.value.has(code)) mark(code)
+  nextTick(() => (picked.value = undefined))
+})
 </script>
 
 <template>
@@ -136,38 +141,41 @@ function addFromSearch() {
         <p v-else-if="selectedInfo.planned">Prévu dans un prochain voyage.</p>
         <p v-else>Pas encore visité.</p>
         <div class="selection-actions">
-          <button
+          <UButton
             v-if="!selectedInfo.manual && !selectedInfo.fromTrips"
-            class="btn btn--primary"
+            icon="i-lucide-map-pin-check"
+            label="Marquer comme visité"
             @click="mark(selectedInfo.code)"
-          >
-            Marquer comme visité
-          </button>
-          <button v-if="selectedInfo.manual" class="btn" @click="unmark(selectedInfo.code)">
-            Retirer des pays visités
-          </button>
-          <button class="btn btn--quiet" @click="selected = null">Fermer</button>
+          />
+          <UButton
+            v-if="selectedInfo.manual"
+            color="neutral"
+            variant="outline"
+            label="Retirer des pays visités"
+            @click="unmark(selectedInfo.code)"
+          />
+          <UButton color="neutral" variant="ghost" label="Fermer" @click="selected = null" />
         </div>
       </section>
 
-      <form class="add" @submit.prevent="addFromSearch">
-        <label for="country-search">Ajouter un pays visité</label>
-        <div class="add-row">
-          <input
-            id="country-search"
-            v-model="search"
-            list="country-names"
-            autocomplete="off"
-            placeholder="Japon, Pérou, Islande…"
-          >
-          <button class="btn btn--primary" type="submit">Ajouter</button>
-        </div>
-        <datalist id="country-names">
-          <option v-for="c in allCountries" :key="c.code" :value="c.name" />
-        </datalist>
-      </form>
-
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <UFormField label="Ajouter un pays visité" class="add">
+        <USelectMenu
+          v-model="picked"
+          :items="countryItems"
+          value-key="value"
+          placeholder="Japon, Pérou, Islande…"
+          :search-input="{ placeholder: 'Tape le nom d’un pays…' }"
+          icon="i-lucide-search"
+          class="w-full"
+        >
+          <template #item-leading="{ item }">
+            <span :class="`fi fi-${item.value.toLowerCase()}`" class="flag" aria-hidden="true" />
+          </template>
+          <template #item-trailing="{ item }">
+            <UIcon v-if="item.visited" name="i-lucide-check" class="text-(--ui-primary)" />
+          </template>
+        </USelectMenu>
+      </UFormField>
 
       <section v-if="byContinent.length" class="visited-list">
         <h2 class="visually-hidden">Pays visités par continent</h2>
@@ -189,7 +197,7 @@ function addFromSearch() {
 <style scoped>
 .atlas {
   position: relative;
-  flex: 1;
+  flex: none;
   display: grid;
   grid-template-columns: minmax(300px, 380px) 1fr;
   min-height: 0;
@@ -239,19 +247,9 @@ h1 {
 }
 .selection h2 { font-size: var(--step-2); }
 .selection p { margin: 0.35rem 0 0.9rem; color: var(--mist); }
+.flag { width: 1.4em; line-height: 1em; border-radius: 2px; flex: none; }
 .selection-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-.add label { display: block; font-weight: 700; margin-bottom: 0.4rem; }
-.add-row { display: flex; gap: 0.5rem; }
-.add input {
-  flex: 1;
-  min-width: 0;
-  background: var(--ocean);
-  border: 1px solid var(--shoal);
-  border-radius: 6px;
-  padding: 0.55rem 0.75rem;
-}
-.add input::placeholder { color: var(--mist); opacity: 0.7; }
 
 
 .continent + .continent { margin-top: 1.25rem; }

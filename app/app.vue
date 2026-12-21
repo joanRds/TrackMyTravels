@@ -1,4 +1,9 @@
+<script setup lang="ts">
+import { fr } from '@nuxt/ui/locale'
+</script>
+
 <template>
+  <UApp :locale="fr" :toaster="{ position: 'bottom-right' }">
   <div class="shell">
     <header class="topbar">
       <NuxtLink to="/" class="wordmark" aria-label="TrackMyTravels, accueil">
@@ -12,10 +17,11 @@
     </header>
     <NuxtPage />
   </div>
+  </UApp>
 </template>
 
 <style scoped>
-.shell { min-height: 100%; display: flex; flex-direction: column; }
+.shell { min-height: 100dvh; display: flex; flex-direction: column; }
 .topbar {
   display: flex;
   align-items: baseline;

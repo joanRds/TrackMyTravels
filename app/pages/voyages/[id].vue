@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { StepPayload } from '~/components/StepForm.vue'
+import type { TripForm } from '~/components/TripFields.vue'
 import {
   apiError,
   formatRange,
@@ -30,12 +31,14 @@ const countryName = (code: string | null) => (code ? countries.value.find((c) =>
 
 // --- Voyage ---
 const editingTrip = ref(false)
-const tripForm = reactive({ title: '', status: 'planned' as 'planned' | 'done', startDate: '', endDate: '', description: '' })
+const tripForm = ref<TripForm>({ title: '', status: 'planned', startDate: '', endDate: '', description: '' })
+const confirm = useConfirm()
+const toast = useToast()
 const tripError = ref('')
 
 function openTripEdit() {
   if (!trip.value) return
-  Object.assign(tripForm, {
+  Object.assign(tripForm.value, {
     title: trip.value.title,
     status: trip.value.status,
     startDate: trip.value.startDate ?? '',
@@ -58,8 +61,16 @@ async function saveTrip(body: Record<string, unknown>) {
 }
 
 async function deleteTrip() {
-  if (!trip.value || !confirm(`Supprimer « ${trip.value.title} », ses étapes et ses lieux ? C’est définitif.`)) return
+  if (!trip.value) return
+  const ok = await confirm({
+    title: `Supprimer « ${trip.value.title} » ?`,
+    description: 'Ses étapes, ses lieux à voir et ses photos seront supprimés. C’est définitif.',
+    confirmLabel: 'Supprimer le voyage',
+    danger: true,
+  })
+  if (!ok) return
   await $fetch(`/api/trips/${id}`, { method: 'DELETE' })
+  toast.add({ title: 'Voyage supprimé', color: 'neutral', icon: 'i-lucide-trash-2' })
   await navigateTo('/voyages')
 }
 
@@ -107,8 +118,15 @@ async function submitStep(payload: StepPayload) {
 }
 
 async function deleteStep(step: Step) {
-  if (!confirm(`Supprimer l’étape « ${step.name} » et ses lieux à voir ?`)) return
+  const ok = await confirm({
+    title: `Supprimer l’étape « ${step.name} » ?`,
+    description: 'Ses lieux à voir seront supprimés. Ses photos restent dans le voyage, sans étape.',
+    confirmLabel: 'Supprimer l’étape',
+    danger: true,
+  })
+  if (!ok) return
   await $fetch(`/api/steps/${step.id}`, { method: 'DELETE' })
+  toast.add({ title: 'Étape supprimée', color: 'neutral', icon: 'i-lucide-trash-2' })
   await refresh()
 }
 
@@ -122,6 +140,7 @@ async function moveStep(index: number, delta: number) {
 }
 
 // --- Lieux à voir ---
+const placeKindItems = Object.entries(placeKinds).map(([value, label]) => ({ label, value }))
 const placeDrafts = reactive<Record<string, { name: string; kind: PlaceKind }>>({})
 const draftFor = (stepId: string) => (placeDrafts[stepId] ??= { name: '', kind: 'visit' })
 const placeFormOpen = ref<string | null>(null)
@@ -188,6 +207,8 @@ async function uploadFiles(files: File[]) {
   upload.running = false
   uploadStepId.value = null
   await refresh()
+  const ok = upload.total - upload.failed.length
+  if (ok) toast.add({ title: ok > 1 ? `${ok} photos ajoutées` : '1 photo ajoutée', color: 'primary', icon: 'i-lucide-image-plus' })
 }
 
 function onFilesChosen(e: Event) {
@@ -211,7 +232,7 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
 <template>
   <main v-if="trip" class="trip">
     <div class="content">
-      <NuxtLink to="/voyages" class="back">Mes voyages</NuxtLink>
+      <UButton to="/voyages" color="neutral" variant="link" icon="i-lucide-chevron-left" label="Mes voyages" class="px-0" />
 
       <header v-if="!editingTrip" class="trip-head">
         <h1>{{ trip.title }}</h1>
@@ -221,39 +242,26 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
         </p>
         <p v-if="trip.description" class="description">{{ trip.description }}</p>
         <div class="trip-actions">
-          <button class="btn" @click="openTripEdit">Modifier</button>
-          <button v-if="trip.status === 'planned'" class="btn" @click="saveTrip({ status: 'done' })">
-            Marquer comme terminé
-          </button>
-          <button v-else class="btn" @click="saveTrip({ status: 'planned' })">Repasser en prévu</button>
-          <button class="btn btn--danger" @click="deleteTrip">Supprimer</button>
+          <UButton color="neutral" variant="outline" icon="i-lucide-pencil" label="Modifier" @click="openTripEdit" />
+          <UButton
+            v-if="trip.status === 'planned'"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-flag"
+            label="Marquer comme terminé"
+            @click="saveTrip({ status: 'done' })"
+          />
+          <UButton v-else color="neutral" variant="outline" icon="i-lucide-calendar-clock" label="Repasser en prévu" @click="saveTrip({ status: 'planned' })" />
+          <UButton color="error" variant="ghost" icon="i-lucide-trash-2" label="Supprimer" @click="deleteTrip" />
         </div>
       </header>
 
       <form v-else class="form trip-edit" @submit.prevent="saveTrip({ ...tripForm })">
-        <label class="field">
-          <span>Titre</span>
-          <input v-model="tripForm.title" required maxlength="200">
-        </label>
-        <fieldset class="field">
-          <legend>Ce voyage est</legend>
-          <div class="choice">
-            <label><input v-model="tripForm.status" type="radio" value="planned"> Prévu</label>
-            <label><input v-model="tripForm.status" type="radio" value="done"> Déjà fait</label>
-          </div>
-        </fieldset>
-        <div class="pair">
-          <label class="field"><span>Départ <em>facultatif</em></span><input v-model="tripForm.startDate" type="date"></label>
-          <label class="field"><span>Retour <em>facultatif</em></span><input v-model="tripForm.endDate" type="date"></label>
-        </div>
-        <label class="field">
-          <span>Description <em>facultatif</em></span>
-          <textarea v-model="tripForm.description" rows="3" />
-        </label>
-        <p v-if="tripError" class="error" role="alert">{{ tripError }}</p>
+        <TripFields v-model="tripForm" />
+        <UAlert v-if="tripError" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="tripError" />
         <div class="trip-actions">
-          <button class="btn btn--primary" type="submit">Enregistrer</button>
-          <button class="btn btn--quiet" type="button" @click="editingTrip = false">Annuler</button>
+          <UButton type="submit" label="Enregistrer" />
+          <UButton color="neutral" variant="ghost" label="Annuler" @click="editingTrip = false" />
         </div>
       </form>
 
@@ -303,24 +311,17 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
                 <div class="places">
                   <ul v-if="step.places.length">
                     <li v-for="p in step.places" :key="p.id" :class="{ done: p.done }">
-                      <label>
-                        <input type="checkbox" :checked="p.done" @change="togglePlace(p)">
-                        <span>{{ p.name }}</span>
-                      </label>
-                      <span class="kind">{{ placeKinds[p.kind] }}</span>
-                      <button class="btn btn--quiet btn--small" :aria-label="`Retirer ${p.name}`" @click="deletePlace(p)">
-                        Retirer
-                      </button>
+                      <UCheckbox :model-value="p.done" :label="p.name" class="place-check" @update:model-value="togglePlace(p)" />
+                      <UBadge color="neutral" variant="soft" size="sm" :label="placeKinds[p.kind]" />
+                      <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="`Retirer ${p.name}`" @click="deletePlace(p)" />
                     </li>
                   </ul>
                   <form v-if="placeFormOpen === step.id" class="add-place" @submit.prevent="addPlace(step)">
                     <label class="visually-hidden" :for="`place-${step.id}`">Lieu à voir à {{ step.name }}</label>
-                    <input :id="`place-${step.id}`" v-model="draftFor(step.id).name" placeholder="Ajouter un lieu à voir" maxlength="200">
-                    <select v-model="draftFor(step.id).kind" aria-label="Type de lieu">
-                      <option v-for="(label, key) in placeKinds" :key="key" :value="key">{{ label }}</option>
-                    </select>
-                    <button class="btn btn--small" type="submit">Ajouter</button>
-                    <button class="btn btn--quiet btn--small" type="button" @click="placeFormOpen = null">Fermer</button>
+                    <UInput :id="`place-${step.id}`" v-model="draftFor(step.id).name" placeholder="Ajouter un lieu à voir" maxlength="200" size="sm" class="grow" />
+                    <USelect v-model="draftFor(step.id).kind" :items="placeKindItems" value-key="value" aria-label="Type de lieu" size="sm" class="w-32" />
+                    <UButton type="submit" size="sm" label="Ajouter" />
+                    <UButton color="neutral" variant="ghost" size="sm" label="Fermer" @click="placeFormOpen = null" />
                   </form>
                 </div>
 
@@ -338,14 +339,12 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
                 </ul>
 
                 <div class="step-actions">
-                  <button class="btn btn--quiet btn--small" @click.stop="pickPhotos(step.id)">Ajouter des photos</button>
-                  <button v-if="placeFormOpen !== step.id" class="btn btn--quiet btn--small" @click.stop="openPlaceForm(step.id)">
-                    Ajouter un lieu à voir
-                  </button>
-                  <button class="btn btn--quiet btn--small" @click.stop="openStepEditor(step.id)">Modifier</button>
-                  <button v-if="i > 0" class="btn btn--quiet btn--small" aria-label="Monter l’étape" title="Monter" @click.stop="moveStep(i, -1)">↑</button>
-                  <button v-if="i < trip.steps.length - 1" class="btn btn--quiet btn--small" aria-label="Descendre l’étape" title="Descendre" @click.stop="moveStep(i, 1)">↓</button>
-                  <button class="btn btn--danger btn--small" @click.stop="deleteStep(step)">Supprimer</button>
+                  <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-image-plus" label="Photos" @click.stop="pickPhotos(step.id)" />
+                  <UButton v-if="placeFormOpen !== step.id" color="neutral" variant="ghost" size="xs" icon="i-lucide-list-plus" label="Lieu à voir" @click.stop="openPlaceForm(step.id)" />
+                  <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-pencil" label="Modifier" @click.stop="openStepEditor(step.id)" />
+                  <UButton v-if="i > 0" color="neutral" variant="ghost" size="xs" icon="i-lucide-arrow-up" aria-label="Monter l’étape" @click.stop="moveStep(i, -1)" />
+                  <UButton v-if="i < trip.steps.length - 1" color="neutral" variant="ghost" size="xs" icon="i-lucide-arrow-down" aria-label="Descendre l’étape" @click.stop="moveStep(i, 1)" />
+                  <UButton color="error" variant="ghost" size="xs" icon="i-lucide-trash-2" aria-label="Supprimer l’étape" @click.stop="deleteStep(step)" />
                 </div>
               </div>
             </article>
@@ -362,7 +361,7 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
           @cancel="closeStepEditor"
           @clear-pick="picked = null"
         />
-        <button v-else class="btn btn--primary add-step" @click="openStepEditor('new')">Ajouter une étape</button>
+        <UButton v-else icon="i-lucide-plus" label="Ajouter une étape" class="add-step" @click="openStepEditor('new')" />
       </section>
 
       <section
@@ -377,20 +376,24 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
           Glisse tes photos ici ou choisis-les. Celles qui ont une position GPS ou une date se rangent toutes seules
           dans la bonne étape.
         </p>
-        <button class="btn btn--primary" :disabled="upload.running" @click="pickPhotos(null)">Ajouter des photos</button>
+        <UButton icon="i-lucide-image-plus" :loading="upload.running" label="Ajouter des photos" @click="pickPhotos(null)" />
         <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="onFilesChosen">
 
-        <div v-if="upload.total" class="progress" aria-live="polite">
+        <div v-if="upload.running || upload.failed.length" class="progress" aria-live="polite">
           <template v-if="upload.running">
-            Envoi en cours : {{ upload.done }} sur {{ upload.total }}
-            <progress :value="upload.done" :max="upload.total" />
+            <p>Envoi en cours : {{ upload.done }} sur {{ upload.total }}</p>
+            <UProgress :model-value="upload.done" :max="upload.total" size="sm" class="max-w-80" />
           </template>
-          <template v-else>
-            {{ upload.total - upload.failed.length }} photo{{ upload.total - upload.failed.length > 1 ? 's' : '' }} ajoutée{{ upload.total - upload.failed.length > 1 ? 's' : '' }}.
-          </template>
-          <ul v-if="upload.failed.length" class="error">
-            <li v-for="f in upload.failed" :key="f">{{ f }}</li>
-          </ul>
+          <UAlert
+            v-if="upload.failed.length"
+            color="error"
+            variant="subtle"
+            icon="i-lucide-circle-alert"
+            :title="upload.failed.length > 1 ? `${upload.failed.length} photos n’ont pas pu être envoyées` : 'Une photo n’a pas pu être envoyée'"
+            :description="upload.failed.join(' · ')"
+            close
+            @update:open="upload.failed = []"
+          />
         </div>
 
         <template v-if="photosOf(null).length">
@@ -440,12 +443,13 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
   <main v-else class="missing">
     <h1>Voyage introuvable</h1>
     <p>{{ loadError?.statusCode === 404 ? 'Ce voyage n’existe pas ou a été supprimé.' : 'Le serveur ne répond pas. Réessaie dans un instant.' }}</p>
-    <NuxtLink to="/voyages" class="btn">Revenir à mes voyages</NuxtLink>
+    <UButton to="/voyages" color="neutral" variant="outline" label="Revenir à mes voyages" />
   </main>
 </template>
 
 <style scoped>
 .trip {
+  flex: none;
   display: grid;
   grid-template-columns: minmax(340px, 38rem) 1fr;
   height: calc(100dvh - 3.4rem);
@@ -453,8 +457,6 @@ const dashSvg = (dash: number[]) => (dash.length < 2 ? undefined : dash.map((d) 
 .content { overflow-y: auto; padding: 1.5rem 1.5rem 4rem; min-width: 0; }
 .map-stage { position: relative; }
 
-.back { color: var(--mist); text-decoration: none; }
-.back::before { content: '‹ '; }
 
 .trip-head { margin: 0.5rem 0 2.5rem; }
 h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 700; letter-spacing: -0.02em; }
@@ -518,22 +520,11 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
 .places:not(:has(li, form)) { display: none; }
 .places ul { list-style: none; margin: 0 0 0.5rem; padding: 0; }
 .places li { display: flex; align-items: center; gap: 0.6rem; padding: 0.15rem 0; }
-.places li label { display: flex; align-items: center; gap: 0.5rem; flex: 1; cursor: pointer; }
-.places li input { accent-color: var(--glow); width: 1rem; height: 1rem; }
-.places li.done span:not(.kind) { text-decoration: line-through; text-decoration-color: var(--glow); color: var(--mist); }
-.kind { color: var(--mist); font-size: var(--step--1); }
-.add-place { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.add-place input, .add-place select {
-  background: var(--ocean);
-  border: 1px solid var(--shoal);
-  border-radius: 6px;
-  padding: 0.3rem 0.6rem;
-  font-size: var(--step--1);
-  color-scheme: dark;
-}
-.add-place input { flex: 1 1 12rem; min-width: 0; }
+.place-check { flex: 1; }
+.places li.done .place-check :deep(label) { text-decoration: line-through; text-decoration-color: var(--glow); color: var(--mist); }
+.add-place { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 
-.step-actions { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.6rem; margin-left: -0.6rem; }
+.step-actions { display: flex; flex-wrap: wrap; gap: 0.1rem; margin-top: 0.6rem; margin-left: -0.5rem; }
 .add-step { margin-top: 0.5rem; }
 
 .strip { list-style: none; margin: 0.75rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -558,8 +549,7 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
 .photos-intro { color: var(--mist); margin: 0 0 1rem; max-width: 34rem; }
 .photos-all-sorted { color: var(--mist); margin: 1rem 0 0; }
 .progress { margin-top: 1rem; }
-.progress progress { display: block; width: 100%; max-width: 20rem; margin-top: 0.4rem; accent-color: var(--glow); }
-.progress ul { margin: 0.5rem 0 0; padding-left: 1.2rem; }
+.progress p { margin: 0 0 0.4rem; }
 .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.4rem; }
 .grid .thumb { width: 100%; aspect-ratio: 1; }
 

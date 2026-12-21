@@ -67,15 +67,15 @@ export interface TripSummary extends Trip {
 }
 
 // Libellés et tracés : le même motif de pointillés sert sur la carte et dans la liste des étapes.
-export const transports: Record<Transport, { label: string; dash: number[] }> = {
-  plane: { label: 'En avion', dash: [3, 2.5] },
-  train: { label: 'En train', dash: [1] },
-  bus: { label: 'En bus', dash: [1.2, 1.4] },
-  car: { label: 'En voiture', dash: [6, 1.5] },
-  boat: { label: 'En bateau', dash: [0.4, 1.6] },
-  bike: { label: 'À vélo', dash: [2, 1, 0.5, 1] },
-  walk: { label: 'À pied', dash: [0.2, 1.2] },
-  other: { label: 'Autre transport', dash: [4, 1, 1, 1] },
+export const transports: Record<Transport, { label: string; dash: number[]; icon: string }> = {
+  plane: { label: 'En avion', dash: [3, 2.5], icon: 'i-lucide-plane' },
+  train: { label: 'En train', dash: [1], icon: 'i-lucide-train-front' },
+  bus: { label: 'En bus', dash: [1.2, 1.4], icon: 'i-lucide-bus' },
+  car: { label: 'En voiture', dash: [6, 1.5], icon: 'i-lucide-car' },
+  boat: { label: 'En bateau', dash: [0.4, 1.6], icon: 'i-lucide-ship' },
+  bike: { label: 'À vélo', dash: [2, 1, 0.5, 1], icon: 'i-lucide-bike' },
+  walk: { label: 'À pied', dash: [0.2, 1.2], icon: 'i-lucide-footprints' },
+  other: { label: 'Autre transport', dash: [4, 1, 1, 1], icon: 'i-lucide-route' },
 }
 
 export const placeKinds: Record<PlaceKind, string> = {

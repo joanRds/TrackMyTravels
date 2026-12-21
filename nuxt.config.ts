@@ -2,6 +2,11 @@
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   devtools: { enabled: true },
+  modules: ['@nuxt/ui'],
+  // Polices et icônes embarquées : l'app ne dépend d'aucun service externe (utile sur le Pi).
+  ui: { fonts: false },
+  icon: { serverBundle: { collections: ['lucide'] }, clientBundle: { scan: true } },
+  colorMode: { preference: 'dark', fallback: 'dark', storageKey: 'tmt-color-mode' },
   css: ['~/assets/css/main.css', 'maplibre-gl/dist/maplibre-gl.css'],
   app: {
     head: {

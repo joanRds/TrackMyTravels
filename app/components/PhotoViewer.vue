@@ -17,7 +17,14 @@ const emit = defineEmits<{
 const photo = computed(() => props.photos[props.index]!)
 const caption = ref('')
 const error = ref('')
-const closeBtn = ref<HTMLButtonElement>()
+const confirm = useConfirm()
+const toast = useToast()
+// Pendant une confirmation, le clavier appartient à la modale.
+const confirming = ref(false)
+const stepItems = computed(() => [
+  { label: 'Aucune étape', value: 'none' },
+  ...props.steps.map((s, i) => ({ label: `${i + 1}. ${s.name}`, value: s.id })),
+])
 const stepName = (id: string | null) => props.steps.find((s) => s.id === id)?.name
 
 watch(
@@ -46,8 +53,12 @@ function saveCaption() {
 }
 
 async function remove() {
-  if (!confirm('Supprimer cette photo ? C’est définitif.')) return
+  confirming.value = true
+  const ok = await confirm({ title: 'Supprimer cette photo ?', description: 'C’est définitif.', confirmLabel: 'Supprimer la photo', danger: true })
+  confirming.value = false
+  if (!ok) return
   await $fetch(`/api/photos/${photo.value.id}`, { method: 'DELETE' })
+  toast.add({ title: 'Photo supprimée', color: 'neutral', icon: 'i-lucide-trash-2' })
   if (props.photos.length <= 1) emit('close')
   else if (props.index >= props.photos.length - 1) emit('navigate', props.index - 1)
   emit('changed')
@@ -57,7 +68,7 @@ const prev = () => props.index > 0 && emit('navigate', props.index - 1)
 const next = () => props.index < props.photos.length - 1 && emit('navigate', props.index + 1)
 
 function onKey(e: KeyboardEvent) {
-  if ((e.target as HTMLElement)?.closest('textarea, select, input')) return
+  if (confirming.value || (e.target as HTMLElement)?.closest('textarea, input, [role="listbox"], [role="combobox"]')) return
   if (e.key === 'Escape') emit('close')
   if (e.key === 'ArrowLeft') prev()
   if (e.key === 'ArrowRight') next()
@@ -66,7 +77,6 @@ function onKey(e: KeyboardEvent) {
 onMounted(() => {
   window.addEventListener('keydown', onKey)
   document.body.style.overflow = 'hidden'
-  closeBtn.value?.focus()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
@@ -77,39 +87,41 @@ onBeforeUnmount(() => {
 <template>
   <div class="viewer" role="dialog" aria-modal="true" aria-label="Photo" @click.self="emit('close')">
     <div class="stage" @click.self="emit('close')">
-      <button v-if="index > 0" class="nav nav--prev" aria-label="Photo précédente" @click="prev">‹</button>
+      <UButton v-if="index > 0" class="nav nav--prev" color="neutral" variant="solid" size="xl" icon="i-lucide-chevron-left" aria-label="Photo précédente" @click="prev" />
       <img :key="photo.id" :src="photoUrl(photo, 'large')" :alt="photo.caption ?? 'Photo du voyage'" :width="photo.width ?? undefined" :height="photo.height ?? undefined">
-      <button v-if="index < photos.length - 1" class="nav nav--next" aria-label="Photo suivante" @click="next">›</button>
+      <UButton v-if="index < photos.length - 1" class="nav nav--next" color="neutral" variant="solid" size="xl" icon="i-lucide-chevron-right" aria-label="Photo suivante" @click="next" />
     </div>
 
     <aside class="side">
       <div class="side-head">
         <p class="count">{{ index + 1 }} sur {{ photos.length }}</p>
-        <button ref="closeBtn" class="btn btn--quiet" @click="emit('close')">Fermer</button>
+        <UButton color="neutral" variant="ghost" icon="i-lucide-x" label="Fermer" autofocus @click="emit('close')" />
       </div>
 
       <p v-if="photo.takenAt" class="when">Prise le {{ formatPhotoDate(photo.takenAt) }}</p>
       <p v-if="photo.lat != null" class="where">Position GPS enregistrée, visible sur la carte.</p>
 
-      <label class="field">
-        <span>Légende</span>
-        <textarea v-model="caption" rows="3" placeholder="Ce qu’il se passait ce jour-là…" @blur="saveCaption" />
-      </label>
+      <UFormField label="Légende">
+        <UTextarea v-model="caption" :rows="3" autoresize placeholder="Ce qu’il se passait ce jour-là…" class="w-full" @blur="saveCaption" />
+      </UFormField>
 
-      <label class="field">
-        <span>Étape</span>
-        <select :value="photo.stepId" @change="save({ stepId: ($event.target as HTMLSelectElement).value || null })">
-          <option value="">Aucune étape</option>
-          <option v-for="(s, i) in steps" :key="s.id" :value="s.id">{{ i + 1 }}. {{ s.name }}</option>
-        </select>
-      </label>
+      <UFormField label="Étape">
+        <USelect
+          :model-value="photo.stepId ?? 'none'"
+          :items="stepItems"
+          value-key="value"
+          icon="i-lucide-map-pin"
+          class="w-full"
+          @update:model-value="(v) => save({ stepId: v === 'none' ? null : (v as string) })"
+        />
+      </UFormField>
 
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
 
       <div class="actions">
-        <button v-if="coverPhotoId !== photo.id" class="btn" @click="emit('setCover', photo.id)">Utiliser en couverture</button>
-        <p v-else class="is-cover">Photo de couverture du voyage</p>
-        <button class="btn btn--danger" @click="remove">Supprimer la photo</button>
+        <UButton v-if="coverPhotoId !== photo.id" color="neutral" variant="outline" icon="i-lucide-image" label="Utiliser en couverture" @click="emit('setCover', photo.id)" />
+        <UBadge v-else color="primary" variant="subtle" icon="i-lucide-star" label="Couverture du voyage" />
+        <UButton color="error" variant="ghost" icon="i-lucide-trash-2" label="Supprimer la photo" @click="remove" />
       </div>
       <p v-if="!stepName(photo.stepId)" class="hint">Choisis une étape pour la ranger dans l’itinéraire.</p>
     </aside>
@@ -120,7 +132,7 @@ onBeforeUnmount(() => {
 .viewer {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 40;
   background: var(--abyss);
   display: grid;
   grid-template-columns: 1fr 22rem;
@@ -135,20 +147,7 @@ onBeforeUnmount(() => {
   border-radius: 4px;
   box-shadow: 0 0 60px rgb(127 230 211 / 0.08);
 }
-.nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  border: 1px solid var(--shoal);
-  background: var(--abyss);
-  font-size: 1.8rem;
-  line-height: 1;
-  cursor: pointer;
-}
-.nav:hover { border-color: var(--glow); color: var(--glow); }
+.nav { position: absolute; top: 50%; transform: translateY(-50%); border-radius: 999px; }
 .nav--prev { left: 1rem; }
 .nav--next { right: 1rem; }
 
@@ -165,7 +164,6 @@ onBeforeUnmount(() => {
 .when { margin: 0; font-family: var(--font-display); font-size: var(--step-1); }
 .where { margin: -0.6rem 0 0; color: var(--glow); font-size: var(--step--1); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.is-cover { margin: 0; color: var(--sand); }
 .hint { margin: 0; color: var(--mist); font-size: var(--step--1); }
 
 @media (max-width: 800px) {
@@ -173,6 +171,5 @@ onBeforeUnmount(() => {
   .stage { padding: 0.5rem; }
   .stage img { max-height: 60dvh; }
   .side { border-left: 0; border-top: 1px solid var(--shoal); max-height: 40dvh; }
-  .nav { width: 2.5rem; height: 2.5rem; }
 }
 </style>
