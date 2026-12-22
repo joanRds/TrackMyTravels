@@ -3,7 +3,7 @@
 
 Tout est dessiné en chemins SVG, sans police externe, pour s'afficher à l'identique sur GitHub :
 le globe vient de public/countries.geojson (projection orthographique), le texte est converti en
-chemins avec Liberation Serif (installer fonttools : pip install fonttools).
+chemins avec Bricolage Grotesque (npm install, puis pip install fonttools brotli).
 
 Usage : python3 scripts/build-banner.py
 """
@@ -107,9 +107,24 @@ def great_circle(a, b, n=40):
     return out
 
 
+_fonts = {}
+
+
+def load_font(name):
+    """Police Bricolage Grotesque (npm @fontsource-variable) figée à la graisse 700, ou une police Liberation."""
+    if name not in _fonts:
+        if name == 'bricolage':
+            from fontTools.varLib import instancer
+            src = ROOT / 'node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2'
+            _fonts[name] = instancer.instantiateVariableFont(TTFont(src), {'wght': 700})
+        else:
+            _fonts[name] = TTFont(FONTS / name)
+    return _fonts[name]
+
+
 def text_path(text, font_file, size, x, y, tracking=0.0):
     """Texte converti en chemins : renvoie (d, largeur)."""
-    font = TTFont(FONTS / font_file)
+    font = load_font(font_file)
     gs, cmap, hmtx = font.getGlyphSet(), font.getBestCmap(), font['hmtx']
     scale = size / font['head'].unitsPerEm
     kern = {}
@@ -162,8 +177,9 @@ def build():
         stars.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r}" fill="#e8d9b0" fill-opacity="{o}"/>')
 
     # Texte
-    tm, w1 = text_path('TrackMy', 'LiberationSerif-Regular.ttf', 92, 72, 296)
-    tv, w2 = text_path('Travels', 'LiberationSerif-Italic.ttf', 92, 72 + w1, 296)
+    track = -0.035 * 104
+    tm, w1 = text_path('TrackMy', 'bricolage', 104, 72, 296, tracking=track)
+    tv, w2 = text_path('Travels', 'bricolage', 104, 72 + w1, 296, tracking=track)
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-labelledby="t">
   <title id="t">TrackMyTravels</title>

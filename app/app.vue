@@ -62,13 +62,14 @@ const initial = computed(() => (user.value?.name ?? '?').trim().charAt(0).toUppe
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--font-display);
+  font-weight: 700;
   font-size: var(--step-1);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.035em;
   color: #e8d9b0;
   text-decoration: none;
 }
-.wordmark em { font-style: italic; color: #ffd166; }
+.wordmark em { font-style: normal; color: #ffd166; }
 .mark { width: 32px; height: 32px; flex: none; }
 .short { display: none; }
 @media (max-width: 420px) { .long { display: none; } .short { display: inline; } }

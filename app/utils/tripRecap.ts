@@ -346,13 +346,14 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
   if (logo) ctx.drawImage(logo, 60, 270, 76, 76)
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'left'
-  ctx.font = '700 46px Georgia, "Times New Roman", serif'
+  ctx.font = '700 50px "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif'
+  ctx.letterSpacing = '-1.75px'
   ctx.fillStyle = C.ink
   ctx.fillText('TrackMy', 154, 310)
   const w1 = ctx.measureText('TrackMy').width
-  ctx.font = 'italic 700 46px Georgia, "Times New Roman", serif'
   ctx.fillStyle = C.gold
   ctx.fillText('Travels', 154 + w1, 310)
+  ctx.letterSpacing = '0px'
 
   // Titre et dates
   const title = fitText(ctx, trip.title, W - 120, 3, 104, 56)
