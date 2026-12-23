@@ -33,6 +33,7 @@ const initial = computed(() => (user.value?.name ?? '?').trim().charAt(0).toUppe
         <nav aria-label="Navigation principale">
           <NuxtLink to="/">Atlas</NuxtLink>
           <NuxtLink to="/voyages">Voyages</NuxtLink>
+          <NuxtLink to="/explorer">Explorer</NuxtLink>
           <NuxtLink to="/stats">Stats</NuxtLink>
         </nav>
         <UDropdownMenu :items="menu" :content="{ align: 'end' }">
