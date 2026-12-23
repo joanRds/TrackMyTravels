@@ -2,6 +2,7 @@
 // à l'affichage ; un message inconnu s'affiche tel quel.
 const en: Record<string, string> = {
   'Adresse e-mail invalide': 'Invalid email address',
+  'Année invalide.': 'Invalid year.',
   'Compagnie inconnue': 'Unknown airline',
   'Date attendue au format AAAA-MM-JJ': 'Date expected in YYYY-MM-DD format',
   'Donne un nom au lieu': 'Give the place a name',

@@ -31,6 +31,18 @@ interface Stats {
 const { data: stats } = await useFetch<Stats>('/api/stats')
 const { data: shapes } = useCountryShapes()
 
+// Bilan annuel : année choisie (la plus récente par défaut), image ouverte depuis le bandeau ou une colonne du graphique.
+const wrappedOpen = ref(false)
+const wrappedYear = ref('')
+const yearsWithTrips = computed(() => (stats.value?.tripsPerYear ?? []).map((y) => y.year))
+watchEffect(() => {
+  if (!wrappedYear.value) wrappedYear.value = yearsWithTrips.value[yearsWithTrips.value.length - 1] ?? ''
+})
+function openWrapped(year?: string) {
+  if (year) wrappedYear.value = year
+  wrappedOpen.value = true
+}
+
 // Pays reconnus par l'ONU (193 membres + 2 observateurs), base du pourcentage.
 const WORLD_COUNTRIES = 195
 
@@ -92,6 +104,17 @@ const transportIcon = (mode: string) => (mode in transports ? transports[mode as
   <main v-if="stats" class="stats">
     <h1>{{ t('stats.title') }}</h1>
 
+    <section v-if="yearsWithTrips.length" class="wrapped" :aria-label="t('wrapped.title')">
+      <div>
+        <h2>{{ t('wrapped.title') }}</h2>
+        <p>{{ t('wrapped.bandDesc') }}</p>
+      </div>
+      <div class="wrapped-actions">
+        <USelect v-model="wrappedYear" :items="[...yearsWithTrips].reverse()" :aria-label="t('wrapped.year')" class="w-28" />
+        <UButton icon="i-lucide-sparkles" :label="t('wrapped.open')" @click="openWrapped()" />
+      </div>
+    </section>
+
     <!-- Bandeau : le chiffre principal et les compteurs -->
     <section class="band" :aria-label="t('stats.key')">
       <div class="hero">
@@ -142,11 +165,23 @@ const transportIcon = (mode: string) => (mode in transports ? transports[mode as
         <h2>{{ t('stats.perYear') }}</h2>
         <p v-if="!stats.tripsPerYear.length" class="empty">{{ t('stats.perYearEmpty') }}</p>
         <div v-else class="columns" role="list">
-          <div v-for="y in years" :key="y.year" class="col" role="listitem" :aria-label="t('stats.yearAria', { year: y.year, n: t('stats.trips', { n: y.trips }, y.trips) })" tabindex="0">
+          <component
+            :is="y.trips ? 'button' : 'div'"
+            v-for="y in years"
+            :key="y.year"
+            class="col"
+            :class="{ 'col--link': y.trips }"
+            role="listitem"
+            :aria-label="t('stats.yearAria', { year: y.year, n: t('stats.trips', { n: y.trips }, y.trips) }) + (y.trips ? ` · ${t('wrapped.open')}` : '')"
+            :title="y.trips ? t('wrapped.open') : undefined"
+            :type="y.trips ? 'button' : undefined"
+            :tabindex="y.trips ? undefined : 0"
+            @click="y.trips && openWrapped(y.year)"
+          >
             <span class="col-value">{{ y.trips }}</span>
             <span class="col-bar" :style="{ height: `${(y.trips / maxYear) * 100}%` }" />
             <span class="col-label">{{ y.year }}</span>
-          </div>
+          </component>
         </div>
       </section>
 
@@ -252,6 +287,7 @@ const transportIcon = (mode: string) => (mode in transports ? transports[mode as
         </ul>
       </section>
     </div>
+    <YearRecap v-model:open="wrappedOpen" v-model:year="wrappedYear" :years="yearsWithTrips" :shapes="shapes" />
   </main>
 </template>
 
@@ -260,6 +296,12 @@ const transportIcon = (mode: string) => (mode in transports ? transports[mode as
 h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 2rem; }
 h2 { font-size: var(--step-1); margin-bottom: 1.25rem; }
 .empty { color: var(--mist); margin: 0; }
+
+/* Bilan annuel */
+.wrapped { display: flex; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; flex-wrap: wrap; margin: -0.5rem 0 2rem; padding: 1rem 1.25rem; background: var(--ocean); border: 1px solid var(--shoal); border-radius: 10px; }
+.wrapped h2 { margin: 0 0 0.15rem; }
+.wrapped p { margin: 0; color: var(--mist); font-size: var(--step--1); }
+.wrapped-actions { display: flex; gap: 0.5rem; align-items: center; }
 
 /* Bandeau */
 .band { display: grid; grid-template-columns: minmax(16rem, 1fr) 2fr; gap: 2rem; align-items: end; padding-bottom: 2rem; border-bottom: 1px solid var(--shoal); }
@@ -311,6 +353,8 @@ h2 { font-size: var(--step-1); margin-bottom: 1.25rem; }
 .col-bar { width: 100%; max-width: 24px; background: var(--sand); border-radius: 4px 4px 0 0; min-height: 2px; }
 .col-value { font-size: var(--step--1); margin-bottom: 0.3rem; font-variant-numeric: tabular-nums; }
 .col-label { position: absolute; bottom: -1.6rem; color: var(--mist); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+.col { background: none; border: 0; padding: 0; font: inherit; color: inherit; }
+.col--link { cursor: pointer; }
 .col:hover .col-bar, .col:focus-visible .col-bar { background: #f3e2bb; }
 .panel:has(.columns) { padding-bottom: 2.5rem; }
 

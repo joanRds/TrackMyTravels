@@ -527,6 +527,22 @@
     "steps": "stop | stops",
     "file": "recap"
   },
+  "wrapped": {
+    "title": "Year in review",
+    "kicker": "Year in review",
+    "bandDesc": "An image of your year of travel, to save or share.",
+    "desc": "A vertical, story-format image with your numbers for the year.",
+    "year": "Year",
+    "open": "Year in review",
+    "alt": "Travel review {year}",
+    "empty": "No completed trips in {year}.",
+    "error": "The image couldn’t be created. Try again in a moment.",
+    "shareTitle": "My {year} review",
+    "nights": "night | nights",
+    "trips": "trip | trips",
+    "topTransport": "Favourite transport",
+    "topCountry": "Most visited country"
+  },
   "validation": {
     "checkbox": "Tick this box to continue.",
     "required": "This field is required.",

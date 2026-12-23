@@ -5,9 +5,9 @@ import type { CountryCollection } from '~/composables/useCountries'
 import { photoUrl, transports, type Photo, type Transport, type TripDetail } from '~/composables/useTravel'
 import { transportSvgBodies } from '~/utils/transportIcons'
 
-const W = 1080
-const H = 1920
-const C = {
+export const W = 1080
+export const H = 1920
+export const C = {
   abyss: '#071c23',
   ocean: '#0a2731',
   shoal: '#1f4c56',
@@ -24,9 +24,9 @@ const flagUrls = import.meta.glob('../../node_modules/flag-icons/flags/4x3/*.svg
   query: '?url',
   import: 'default',
 }) as Record<string, string>
-const flagUrl = (code: string) => flagUrls[`../../node_modules/flag-icons/flags/4x3/${code.toLowerCase()}.svg`]
+export const flagUrl = (code: string) => flagUrls[`../../node_modules/flag-icons/flags/4x3/${code.toLowerCase()}.svg`]
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+export function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image()
     img.onload = () => resolve(img)
@@ -41,15 +41,15 @@ export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; ln
   return 2 * 6371 * Math.asin(Math.sqrt(h))
 }
 
-const mercY = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + rad(Math.max(-82, Math.min(82, lat))) / 2)) * 180) / Math.PI
+export const mercY = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + rad(Math.max(-82, Math.min(82, lat))) / 2)) * 180) / Math.PI
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath()
   ctx.roundRect(x, y, w, h, r)
 }
 
 // Texte qui passe à la ligne ; réduit la police jusqu'à tenir en `maxLines` lignes.
-function fitText(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number, start: number, min: number, weight = 800) {
+export function fitText(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number, start: number, min: number, weight = 800) {
   for (let size = start; size >= min; size -= 4) {
     ctx.font = `${weight} ${size}px "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif`
     const lines: string[] = []
@@ -111,7 +111,7 @@ export function recapStats(trip: TripDetail): RecapStats {
   }
 }
 
-function pathGeometry(ctx: CanvasRenderingContext2D, g: Geometry, project: (lng: number, lat: number) => [number, number]) {
+export function pathGeometry(ctx: CanvasRenderingContext2D, g: Geometry, project: (lng: number, lat: number) => [number, number]) {
   const rings: number[][][] = []
   if (g.type === 'Polygon') rings.push(...g.coordinates)
   else if (g.type === 'MultiPolygon') for (const p of g.coordinates) rings.push(...p)
@@ -125,7 +125,7 @@ function pathGeometry(ctx: CanvasRenderingContext2D, g: Geometry, project: (lng:
   }
 }
 
-function drawStars(ctx: CanvasRenderingContext2D, h: number) {
+export function drawStars(ctx: CanvasRenderingContext2D, h: number) {
   let seed = 7
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
   ctx.fillStyle = C.ink

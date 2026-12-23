@@ -527,6 +527,22 @@
     "steps": "étape | étapes",
     "file": "recap"
   },
+  "wrapped": {
+    "title": "Bilan de l’année",
+    "kicker": "Bilan de l’année",
+    "bandDesc": "Une image de ton année en voyage, à enregistrer ou à partager.",
+    "desc": "Une image verticale, au format story, avec les chiffres de l’année.",
+    "year": "Année",
+    "open": "Bilan de l’année",
+    "alt": "Bilan de voyage {year}",
+    "empty": "Aucun voyage terminé en {year}.",
+    "error": "L’image n’a pas pu être créée. Réessaie dans un instant.",
+    "shareTitle": "Mon bilan {year}",
+    "nights": "nuit | nuits",
+    "trips": "voyage | voyages",
+    "topTransport": "Transport préféré",
+    "topCountry": "Pays le plus visité"
+  },
   "validation": {
     "checkbox": "Coche cette case pour continuer.",
     "required": "Ce champ est obligatoire.",
