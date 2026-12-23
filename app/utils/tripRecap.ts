@@ -18,13 +18,44 @@ export const C = {
   mist: '#9db7b4',
 }
 
-// Drapeaux : l'URL de chaque SVG fourni par flag-icons (déjà dans l'app pour le reste de l'interface).
-const flagUrls = import.meta.glob('../../node_modules/flag-icons/flags/4x3/*.svg', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-}) as Record<string, string>
-export const flagUrl = (code: string) => flagUrls[`../../node_modules/flag-icons/flags/4x3/${code.toLowerCase()}.svg`]
+import { flagUrl } from '~/utils/flagUrl'
+
+/** Drapeau rond « pastille verre » : anneau sable, reflet en haut à gauche, ombre douce en bas. */
+export function drawFlagPastille(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, d: number) {
+  const r = d / 2
+  const cx = x + r
+  const cy = y + r
+  ctx.save()
+  ctx.shadowColor = 'rgb(0 0 0 / 0.45)'
+  ctx.shadowBlur = d * 0.14
+  ctx.shadowOffsetY = d * 0.06
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.fillStyle = '#071c23'
+  ctx.fill()
+  ctx.restore()
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.clip()
+  ctx.drawImage(img, x, y, d, d)
+  const hl = ctx.createRadialGradient(x + d * 0.3, y + d * 0.22, 0, x + d * 0.3, y + d * 0.22, d * 0.55)
+  hl.addColorStop(0, 'rgb(255 255 255 / 0.45)')
+  hl.addColorStop(1, 'rgb(255 255 255 / 0)')
+  ctx.fillStyle = hl
+  ctx.fillRect(x, y, d, d)
+  const sh = ctx.createLinearGradient(0, y + d * 0.55, 0, y + d)
+  sh.addColorStop(0, 'rgb(0 0 0 / 0)')
+  sh.addColorStop(1, 'rgb(0 0 0 / 0.32)')
+  ctx.fillStyle = sh
+  ctx.fillRect(x, y, d, d)
+  ctx.restore()
+  ctx.beginPath()
+  ctx.arc(cx, cy, r - d * 0.02, 0, Math.PI * 2)
+  ctx.lineWidth = Math.max(2, d * 0.04)
+  ctx.strokeStyle = 'rgb(232 210 162 / 0.45)'
+  ctx.stroke()
+}
 
 export function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -492,20 +523,9 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
 
   // Drapeaux
   const fy = rowY + 100
-  const fw = 84, fh = 63, gap = 20
+  const fw = 72, fh = 72, gap = 22
   const drawn = flags.filter(Boolean) as HTMLImageElement[]
-  drawn.forEach((img, i) => {
-    const x = 60 + i * (fw + gap)
-    ctx.save()
-    roundRect(ctx, x, fy, fw, fh, 8)
-    ctx.clip()
-    ctx.drawImage(img, x, fy, fw, fh)
-    ctx.restore()
-    roundRect(ctx, x, fy, fw, fh, 8)
-    ctx.lineWidth = 2
-    ctx.strokeStyle = 'rgb(241 233 216 / 0.35)'
-    ctx.stroke()
-  })
+  drawn.forEach((img, i) => drawFlagPastille(ctx, img, 60 + i * (fw + gap), fy, fw))
   if (stats.countries.length > drawn.length) {
     ctx.font = '700 36px "Atkinson Hyperlegible", system-ui, sans-serif'
     ctx.fillStyle = C.mist

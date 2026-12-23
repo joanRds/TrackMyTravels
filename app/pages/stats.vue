@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import 'flag-icons/css/flag-icons.min.css'
 import { continentName } from '~/composables/useCountries'
 import { formatDate, transports, type Transport } from '~/composables/useTravel'
 
@@ -253,7 +252,7 @@ const transportIcon = (mode: string) => (mode in transports ? transports[mode as
           <div v-if="stats.mostVisitedCountry">
             <dt>{{ t('stats.mostVisited') }}</dt>
             <dd>
-              <span :class="`fi fi-${stats.mostVisitedCountry.code.toLowerCase()}`" aria-hidden="true" />
+              <FlagIcon :code="stats.mostVisitedCountry.code" />
               {{ t('stats.mostVisitedValue', { name: nameOf(stats.mostVisitedCountry.code), n: stats.mostVisitedCountry.trips }, stats.mostVisitedCountry.trips) }}
             </dd>
           </div>
@@ -281,7 +280,7 @@ const transportIcon = (mode: string) => (mode in transports ? transports[mode as
         </p>
         <ul v-else class="flags">
           <li v-for="code in countriesSorted" :key="code">
-            <span :class="`fi fi-${code.toLowerCase()}`" aria-hidden="true" />
+            <FlagIcon :code="code" />
             <span>{{ nameOf(code) }}</span>
           </li>
         </ul>
@@ -383,7 +382,6 @@ h2 { font-size: var(--step-1); margin-bottom: 1.25rem; }
 /* Drapeaux */
 .flags { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.6rem 1.25rem; }
 .flags li { display: flex; align-items: center; gap: 0.6rem; }
-.fi { width: 1.6em; line-height: 1.2em; border-radius: 2px; box-shadow: 0 0 0 1px rgb(241 233 216 / 0.15); flex: none; }
 
 @media (max-width: 860px) {
   .band { grid-template-columns: 1fr; }

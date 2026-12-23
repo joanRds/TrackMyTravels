@@ -14,7 +14,7 @@ Application web auto-hébergée de suivi de voyages, façon Polarsteps : carnet 
 
 ## Stack
 
-Nuxt 4 (Vue 3, TypeScript ~5.9) · Nuxt UI 4 (Tailwind 4, pas de widgets natifs alert/confirm/select/date) · PostgreSQL 16 + Drizzle ORM · MapLibre GL (cartes) · `nuxt-auth-utils` (sessions, cookie scellé) · `@nuxtjs/i18n` · `sharp` (photos) · `exifr` (EXIF) · `zod` (validation) · `flag-icons`. Polices et icônes (Lucide) embarquées : aucune dépendance externe obligatoire à l'exécution.
+Nuxt 4 (Vue 3, TypeScript ~5.9) · Nuxt UI 4 (Tailwind 4, pas de widgets natifs alert/confirm/select/date) · PostgreSQL 16 + Drizzle ORM · MapLibre GL (cartes) · `nuxt-auth-utils` (sessions, cookie scellé) · `@nuxtjs/i18n` · `sharp` (photos) · `exifr` (EXIF) · `zod` (validation) · `circle-flags` (drapeaux ronds « pastille verre », composant `FlagIcon`, images canvas via `drawFlagPastille`). Polices et icônes (Lucide) embarquées : aucune dépendance externe obligatoire à l'exécution.
 
 ## Commandes
 

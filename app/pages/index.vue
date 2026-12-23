@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import 'flag-icons/css/flag-icons.min.css'
 import type { AtlasRoute } from '~/components/AtlasMap.client.vue'
 import { continentName, type CountriesState } from '~/composables/useCountries'
 import { formatDate, transports, type Transport } from '~/composables/useTravel'
@@ -217,7 +216,7 @@ watch(picked, (code) => {
           class="w-full"
         >
           <template #item-leading="{ item }">
-            <span :class="`fi fi-${item.value.toLowerCase()}`" class="flag" aria-hidden="true" />
+            <FlagIcon :code="item.value" />
           </template>
           <template #item-trailing="{ item }">
             <UIcon v-if="item.visited" name="i-lucide-check" class="text-(--ui-primary)" />
@@ -325,7 +324,6 @@ h1 {
 }
 .selection h2 { font-size: var(--step-2); }
 .selection p { margin: 0.35rem 0 0.9rem; color: var(--mist); }
-.flag { width: 1.4em; line-height: 1em; border-radius: 2px; flex: none; }
 .selection-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 

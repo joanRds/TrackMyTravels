@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import 'flag-icons/css/flag-icons.min.css'
 import { transports, type Step, type Transport } from '~/composables/useTravel'
 import { airlines } from '~~/shared/utils/airlines'
 import type { PlaceSuggestion } from '~/components/PlaceSearch.vue'
@@ -138,10 +137,10 @@ const selectedCountry = computed(() => props.countries.find((c) => c.code === fo
           class="w-full"
         >
           <template #leading>
-            <span v-if="form.countryCode" :class="`fi fi-${form.countryCode.toLowerCase()}`" class="flag" aria-hidden="true" />
+            <FlagIcon v-if="form.countryCode" :code="form.countryCode" />
           </template>
           <template #item-leading="{ item }">
-            <span :class="`fi fi-${item.value.toLowerCase()}`" class="flag" aria-hidden="true" />
+            <FlagIcon :code="item.value" />
           </template>
         </USelectMenu>
       </UFormField>
@@ -242,5 +241,4 @@ const selectedCountry = computed(() => props.countries.find((c) => c.code === fo
 }
 .position.is-set { border-style: solid; border-color: var(--sand); color: var(--ink); }
 .actions { display: flex; gap: 0.5rem; }
-.flag { width: 1.4em; line-height: 1em; border-radius: 2px; flex: none; }
 </style>

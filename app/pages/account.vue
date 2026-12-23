@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import 'flag-icons/css/flag-icons.min.css'
 const { t } = useI18n()
 useHead(() => ({ title: `${t('account.title')} · TrackMyTravels` }))
 const { user, fetch: refreshSession, clear } = useUserSession()
@@ -143,7 +142,7 @@ async function logout() {
       <p class="hint">{{ t('account.bases.hint') }}</p>
       <ul v-if="baseData.bases.length" class="bases">
         <li v-for="b in baseData.bases" :key="b.id">
-          <span v-if="b.countryCode" :class="`fi fi-${b.countryCode.toLowerCase()}`" class="flag" aria-hidden="true" />
+          <FlagIcon v-if="b.countryCode" :code="b.countryCode" />
           <span class="grow">{{ b.name }}</span>
           <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="t('account.bases.remove', { name: b.name })" @click="removeBase(b)" />
         </li>
@@ -223,7 +222,6 @@ h2 { font-size: var(--step-1); margin-bottom: 1rem; }
 .mt { margin-top: 1rem; }
 .bases { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .bases li { display: flex; align-items: center; gap: 0.6rem; }
-.bases .flag { width: 1.4em; line-height: 1em; border-radius: 2px; flex: none; }
 .suggest { margin: 0 0 1rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 </style>

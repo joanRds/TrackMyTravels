@@ -3,7 +3,8 @@
 import type { CountryCollection } from '~/composables/useCountries'
 import { transports, type Transport } from '~/composables/useTravel'
 import { transportSvgBodies } from '~/utils/transportIcons'
-import { C, H, W, drawStars, flagUrl, fitText, loadBackground, loadImage, mercY, paintBackground, pathGeometry, roundRect } from '~/utils/tripRecap'
+import { flagUrl } from '~/utils/flagUrl'
+import { C, H, W, drawFlagPastille, drawStars, fitText, loadBackground, loadImage, mercY, paintBackground, pathGeometry, roundRect } from '~/utils/tripRecap'
 
 export interface YearRecapData {
   year: number
@@ -204,11 +205,7 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
       text: `${countryName(data.mostVisitedCountry.code)} (${data.mostVisitedCountry.visits})`,
       draw: (x, y) => {
         if (!topFlag) return
-        ctx.save()
-        roundRect(ctx, x, y + 12, 84, 63, 8)
-        ctx.clip()
-        ctx.drawImage(topFlag, x, y + 12, 84, 63)
-        ctx.restore()
+        drawFlagPastille(ctx, topFlag, x, y + 6, 72)
       },
     })
   }
@@ -242,25 +239,17 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
   let rows = 1
   for (; fw >= 24; fw -= 4) {
     const gap = Math.round(fw * 0.24)
-    const fh = fw * 0.75
+    const fh = fw
     perRow = Math.max(1, Math.floor((W - 128 + gap) / (fw + gap)))
     rows = Math.ceil(drawn.length / perRow)
     if (rows * fh + (rows - 1) * gap <= avail) break
   }
-  const fh = fw * 0.75
+  const fh = fw
   const gap = Math.round(fw * 0.24)
   drawn.forEach((img, i) => {
     const x = 64 + (i % perRow) * (fw + gap)
     const y = fy + Math.floor(i / perRow) * (fh + gap)
-    ctx.save()
-    roundRect(ctx, x, y, fw, fh, Math.max(3, fw / 10))
-    ctx.clip()
-    ctx.drawImage(img, x, y, fw, fh)
-    ctx.restore()
-    roundRect(ctx, x, y, fw, fh, Math.max(3, fw / 10))
-    ctx.lineWidth = 2
-    ctx.strokeStyle = 'rgb(241 233 216 / 0.35)'
-    ctx.stroke()
+    drawFlagPastille(ctx, img, x, y, fw)
   })
 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image vide'))), 'image/png'))

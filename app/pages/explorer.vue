@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import 'flag-icons/css/flag-icons.min.css'
 import type { CountriesState } from '~/composables/useCountries'
 import { apiError, type Trip } from '~/composables/useTravel'
 
@@ -162,7 +161,7 @@ function openFromList(code: string) {
         class="search"
       >
         <template #item-leading="{ item }">
-          <span :class="`fi fi-${item.value.toLowerCase()}`" class="flag" aria-hidden="true" />
+          <FlagIcon :code="item.value" />
         </template>
         <template #item-trailing="{ item }">
           <UIcon v-if="item.visited" name="i-lucide-check" class="text-(--ui-primary)" />
@@ -194,7 +193,7 @@ function openFromList(code: string) {
       <ul v-else>
         <li v-for="w in wishes" :key="w.code">
           <button type="button" :class="{ active: w.code === selected }" @click="openFromList(w.code)">
-            <span :class="`fi fi-${w.code.toLowerCase()}`" class="flag" aria-hidden="true" />
+            <FlagIcon :code="w.code" />
             <span class="wl-text"><strong>{{ nameOf(w.code) }}</strong><small v-if="w.note">{{ w.note }}</small></span>
           </button>
         </li>
@@ -205,7 +204,7 @@ function openFromList(code: string) {
 
     <section v-if="selected && current" class="card" aria-live="polite">
       <header>
-        <span :class="`fi fi-${selected.toLowerCase()}`" class="flag-big" aria-hidden="true" />
+        <FlagIcon :code="selected" class="flag-big" />
         <div class="title">
           <h1>{{ current.name }}</h1>
           <p v-if="current.official && current.official !== current.name" class="official">{{ current.official }}</p>
@@ -255,7 +254,7 @@ function openFromList(code: string) {
         <ul>
           <li v-for="b in current.borders" :key="b">
             <button type="button" @click="selected = b">
-              <span :class="`fi fi-${b.toLowerCase()}`" class="flag" aria-hidden="true" /> {{ nameOf(b) }}
+              <FlagIcon :code="b" /> {{ nameOf(b) }}
             </button>
           </li>
         </ul>
@@ -302,8 +301,7 @@ function openFromList(code: string) {
   font-size: var(--step--1);
   max-width: calc(100% - 4.5rem);
 }
-.flag { width: 1.4em; line-height: 1em; border-radius: 2px; flex: none; }
-.flag-big { width: 3rem; height: 2.25rem; border-radius: 4px; flex: none; background-size: cover; box-shadow: 0 0 0 1px rgb(232 210 162 / 0.3); }
+.flag-big { --flag-size: 3rem; }
 
 .card {
   position: absolute;
@@ -429,6 +427,6 @@ h2 { font-size: var(--step-0); color: var(--glow); margin-bottom: 0.5rem; }
     width: auto;
     max-height: 46%;
   }
-  .flag-big { width: 2.4rem; height: 1.8rem; }
+  .flag-big { --flag-size: 2.4rem; }
 }
 </style>

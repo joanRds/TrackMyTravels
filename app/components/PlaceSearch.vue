@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import 'flag-icons/css/flag-icons.min.css'
 
 export interface PlaceSuggestion {
   name: string
@@ -80,7 +79,7 @@ const items = computed(() =>
     class="w-full"
   >
     <template #item-leading="{ item }">
-      <span v-if="item.countryCode" :class="`fi fi-${item.countryCode.toLowerCase()}`" class="flag" aria-hidden="true" />
+      <FlagIcon v-if="item.countryCode" :code="item.countryCode" />
       <UIcon v-else name="i-lucide-map-pin" class="flag" />
     </template>
     <template #item-trailing="{ item }">
@@ -93,5 +92,4 @@ const items = computed(() =>
 </template>
 
 <style scoped>
-.flag { width: 1.4em; line-height: 1em; border-radius: 2px; flex: none; }
 </style>
