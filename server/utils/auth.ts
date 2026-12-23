@@ -88,6 +88,12 @@ export function rateLimit(key: string, max: number, windowMs: number) {
 
 export function clientIp(event: H3Event) {
   const trust = String(useRuntimeConfig(event).trustProxy) === 'true'
+  if (trust) {
+    // Derrière un tunnel Cloudflare, CF-Connecting-IP est posé par Cloudflare (le client ne peut pas l'imposer).
+    const cf = getRequestHeader(event, 'cf-connecting-ip')?.trim()
+    if (cf) return cf
+  }
+  // Sans proxy de confiance, X-Forwarded-For est ignoré : n'importe qui pourrait le falsifier.
   return getRequestIP(event, { xForwardedFor: trust }) ?? 'inconnue'
 }
 

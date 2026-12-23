@@ -13,7 +13,8 @@ Prérequis : Docker et le plugin Compose.
 ```bash
 git clone https://github.com/joanRds/TrackMyTravels.git
 cd TrackMyTravels
-cp .env.example .env      # puis change POSTGRES_PASSWORD
+cp .env.example .env
+sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env
 sed -i "s|^APP_SECRET=.*|APP_SECRET=$(openssl rand -base64 32)|" .env
 docker compose up -d --build
 ```
@@ -21,6 +22,8 @@ docker compose up -d --build
 L'app est ensuite sur http://localhost:3000 (ou `http://<ip-du-pi>:3000` depuis le réseau local). Tu peux changer le port avec `APP_PORT` dans `.env`.
 
 Au démarrage, l'app applique toute seule les migrations de la base.
+
+Le mot de passe PostgreSQL (`POSTGRES_PASSWORD`) est obligatoire : `docker compose` refuse de démarrer sans lui. Si tu exposes l'app derrière un proxy ou un tunnel Cloudflare, mets `TRUST_PROXY=true` dans `.env` : la limite d'essais de connexion utilisera alors l'IP réelle (`CF-Connecting-IP`). Laisse `false` si l'app est exposée directement.
 
 ### Comptes
 

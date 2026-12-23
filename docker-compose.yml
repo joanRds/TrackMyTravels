@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: travels
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-travels}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ajoute POSTGRES_PASSWORD dans le fichier .env (voir le README)}
       POSTGRES_DB: travels
     volumes:
       - db-data:/var/lib/postgresql/data
@@ -23,7 +23,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      NUXT_DATABASE_URL: postgres://travels:${POSTGRES_PASSWORD:-travels}@db:5432/travels
+      NUXT_DATABASE_URL: postgres://travels:${POSTGRES_PASSWORD:?Ajoute POSTGRES_PASSWORD dans le fichier .env (voir le README)}@db:5432/travels
       # Clé qui scelle les cookies de session (32 caractères minimum), à mettre dans le fichier .env :
       #   APP_SECRET=$(openssl rand -base64 32)
       NUXT_APP_SECRET: ${APP_SECRET:?Ajoute APP_SECRET dans le fichier .env (voir le README)}
