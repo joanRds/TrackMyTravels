@@ -9,7 +9,7 @@ export interface YearRecapData {
   year: number
   trips: number
   km: number
-  nights: number
+  days: number
   countries: string[]
   topTransport: { mode: string; km: number } | null
   mostVisitedCountry: string | null
@@ -71,47 +71,6 @@ function drawYearMap(ctx: CanvasRenderingContext2D, data: YearRecapData, shapes:
     }
   }
 
-  // Un trajet par voyage : on ne relie jamais deux voyages entre eux.
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  for (const glowPass of [true, false]) {
-    for (const route of data.routes) {
-      const xy = route.map((p) => project(p.lng, p.lat))
-      for (let i = 1; i < route.length; i++) {
-        const [ax, ay] = xy[i - 1]!, [bx, by] = xy[i]!
-        ctx.beginPath()
-        ctx.moveTo(ax, ay)
-        if (route[i]!.transport === 'plane') {
-          const mx = (ax + bx) / 2, my = (ay + by) / 2
-          ctx.quadraticCurveTo(mx + (by - ay) * 0.22, my - (bx - ax) * 0.22, bx, by)
-          ctx.setLineDash([22, 18])
-        } else {
-          ctx.lineTo(bx, by)
-          ctx.setLineDash([])
-        }
-        ctx.strokeStyle = glowPass ? 'rgb(255 209 102 / 0.28)' : C.gold
-        ctx.lineWidth = glowPass ? 16 : 6
-        ctx.stroke()
-      }
-    }
-  }
-  ctx.setLineDash([])
-  for (const route of data.routes) {
-    for (const p of route) {
-      const [x, y] = project(p.lng, p.lat)
-      ctx.beginPath()
-      ctx.arc(x, y, 11, 0, Math.PI * 2)
-      ctx.fillStyle = C.abyss
-      ctx.fill()
-      ctx.lineWidth = 4
-      ctx.strokeStyle = C.glow
-      ctx.stroke()
-      ctx.fillStyle = C.glow
-      ctx.beginPath()
-      ctx.arc(x, y, 5, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  }
   ctx.restore()
   roundRect(ctx, box.x, box.y, box.w, box.h, 36)
   ctx.lineWidth = 3
@@ -128,7 +87,7 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
 
   const mode = data.topTransport?.mode
   const known = mode && mode in transports ? (mode as Transport) : null
-  const flagCodes = data.countries.slice(0, 8)
+  const flagCodes = data.countries
   const [logo, icon, topFlag, ...flags] = await Promise.all([
     loadImage('/logo.svg'),
     known
@@ -184,7 +143,7 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
   ctx.shadowBlur = 0
 
   // Carte
-  const mapBox = { x: 40, y: 650, w: W - 80, h: 460 }
+  const mapBox = { x: 40, y: 650, w: W - 80, h: 400 }
   drawYearMap(ctx, data, shapes, mapBox)
 
   // Kilomètres
@@ -205,7 +164,7 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
 
   // Nuits, pays, voyages
   const cells = [
-    { value: String(data.nights), label: tr('wrapped.nights', undefined, data.nights) },
+    { value: String(data.days), label: tr('recap.days', undefined, data.days) },
     { value: String(data.countries.length), label: tr('recap.countries', undefined, data.countries.length) },
     { value: String(data.trips), label: tr('wrapped.trips', undefined, data.trips) },
   ]
@@ -270,28 +229,35 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
     ctx.textBaseline = 'alphabetic'
   })
 
-  // Drapeaux
+  // Drapeaux : tous, sur plusieurs lignes, rétrécis si besoin pour tenir dans la zone libre.
   const drawn = flags.filter(Boolean) as HTMLImageElement[]
-  const fy = hy + 150 + 50
-  const fw = 84, fh = 63, gap = 20
+  const fy = hy + 150 + 40
+  const avail = 1860 - fy
+  let fw = 84
+  let perRow = 1
+  let rows = 1
+  for (; fw >= 24; fw -= 4) {
+    const gap = Math.round(fw * 0.24)
+    const fh = fw * 0.75
+    perRow = Math.max(1, Math.floor((W - 120 + gap) / (fw + gap)))
+    rows = Math.ceil(drawn.length / perRow)
+    if (rows * fh + (rows - 1) * gap <= avail) break
+  }
+  const fh = fw * 0.75
+  const gap = Math.round(fw * 0.24)
   drawn.forEach((img, i) => {
-    const x = 60 + i * (fw + gap)
+    const x = 60 + (i % perRow) * (fw + gap)
+    const y = fy + Math.floor(i / perRow) * (fh + gap)
     ctx.save()
-    roundRect(ctx, x, fy, fw, fh, 8)
+    roundRect(ctx, x, y, fw, fh, Math.max(3, fw / 10))
     ctx.clip()
-    ctx.drawImage(img, x, fy, fw, fh)
+    ctx.drawImage(img, x, y, fw, fh)
     ctx.restore()
-    roundRect(ctx, x, fy, fw, fh, 8)
+    roundRect(ctx, x, y, fw, fh, Math.max(3, fw / 10))
     ctx.lineWidth = 2
     ctx.strokeStyle = 'rgb(241 233 216 / 0.35)'
     ctx.stroke()
   })
-  if (data.countries.length > drawn.length) {
-    ctx.font = `700 36px ${TEXT}`
-    ctx.fillStyle = C.mist
-    ctx.textBaseline = 'middle'
-    ctx.fillText(`+${data.countries.length - drawn.length}`, 60 + drawn.length * (fw + gap), fy + fh / 2)
-  }
 
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image vide'))), 'image/png'))
 }

@@ -557,7 +557,6 @@
     "empty": "No completed trips in {year}.",
     "error": "The image couldn’t be created. Try again in a moment.",
     "shareTitle": "My {year} review",
-    "nights": "night | nights",
     "trips": "trip | trips",
     "topTransport": "Favourite transport",
     "topCountry": "Most visited country"

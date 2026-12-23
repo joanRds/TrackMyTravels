@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
   const inYear = trips.filter((t) => t.status === 'done' && (t.startDate ?? t.endDate)?.startsWith(String(year)))
 
   let totalKm = 0
-  let nights = 0
+  let days = 0
   const byTransport = new Map<string, number>()
   const countries = new Set<string>()
   const ranked = new Map<string, number>()
@@ -41,12 +41,12 @@ export default defineEventHandler(async (event) => {
 
   for (const t of inYear) {
     const tripSteps = steps.filter((s) => s.tripId === t.id)
-    for (const s of tripSteps) {
-      if (!s.countryCode) continue
-      countries.add(s.countryCode)
-      if (!isBaseStep(s, bases)) ranked.set(s.countryCode, (ranked.get(s.countryCode) ?? 0) + 1)
+    for (const s of tripSteps) if (s.countryCode) countries.add(s.countryCode)
+    // « Pays le plus visité » : nombre de voyages de l'année avec une étape hors bases dans ce pays.
+    for (const code of new Set(tripSteps.filter((s) => !isBaseStep(s, bases)).map((s) => s.countryCode).filter(Boolean) as string[])) {
+      ranked.set(code, (ranked.get(code) ?? 0) + 1)
     }
-    if (t.startDate && t.endDate) nights += Math.max(0, daysBetween(t.startDate, t.endDate) - 1)
+    if (t.startDate && t.endDate) days += Math.max(0, daysBetween(t.startDate, t.endDate))
     const located = tripSteps.filter((s) => s.lat != null && s.lng != null)
     for (let i = 1; i < located.length; i++) {
       const d = distanceKm(
@@ -67,11 +67,11 @@ export default defineEventHandler(async (event) => {
     year,
     trips: inYear.length,
     km: Math.round(totalKm),
-    nights,
+    days,
     countries: [...countries],
     topTransport: topTransport ? { mode: topTransport[0], km: Math.round(topTransport[1]) } : null,
     transports: [...byTransport.entries()].sort((a, b) => b[1] - a[1]).map(([m]) => m),
-    mostVisitedCountry: mostVisited && ranked.size > 1 ? mostVisited[0] : null,
+    mostVisitedCountry: mostVisited && mostVisited[1] > 1 ? mostVisited[0] : null,
     routes,
   }
 })
