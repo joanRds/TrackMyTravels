@@ -7,13 +7,13 @@ const { loggedIn, user, clear } = useUserSession()
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' })
   await clear()
-  await navigateTo('/connexion')
+  await navigateTo('/login')
 }
 
 const menu = computed<DropdownMenuItem[][]>(() => [
   [{ label: user.value?.name ?? '', type: 'label' }],
   [
-    { label: 'Mon compte', icon: 'i-lucide-user-round', to: '/compte' },
+    { label: 'Mon compte', icon: 'i-lucide-user-round', to: '/account' },
     ...(user.value?.role === 'admin' ? [{ label: 'Administration', icon: 'i-lucide-users', to: '/admin' }] : []),
   ],
   [{ label: 'Se déconnecter', icon: 'i-lucide-log-out', onSelect: logout }],
@@ -32,7 +32,7 @@ const initial = computed(() => (user.value?.name ?? '?').trim().charAt(0).toUppe
       <template v-if="loggedIn">
         <nav aria-label="Navigation principale">
           <NuxtLink to="/">Atlas</NuxtLink>
-          <NuxtLink to="/voyages">Voyages</NuxtLink>
+          <NuxtLink to="/trips">Voyages</NuxtLink>
           <NuxtLink to="/explorer">Explorer</NuxtLink>
           <NuxtLink to="/stats">Stats</NuxtLink>
         </nav>

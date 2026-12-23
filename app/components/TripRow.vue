@@ -9,7 +9,7 @@ const dots = computed(() => Math.min(props.trip.stepCount, 12))
 </script>
 
 <template>
-  <NuxtLink :to="`/voyages/${trip.id}`" class="row" :class="`row--${trip.status}`">
+  <NuxtLink :to="`/trips/${trip.id}`" class="row" :class="`row--${trip.status}`">
     <img v-if="trip.coverFile" class="cover" :src="photoUrl({ fileName: trip.coverFile })" alt="" loading="lazy">
     <span v-else class="cover cover--empty" aria-hidden="true" />
     <div class="main">

@@ -112,7 +112,7 @@ onBeforeUnmount(() => clearInterval(timer))
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' })
   await clear()
-  await navigateTo('/connexion')
+  await navigateTo('/login')
 }
 </script>
 

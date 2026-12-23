@@ -4,7 +4,7 @@ const route = useRoute()
 const form = reactive({ email: '', password: '' })
 const { pending, error, submit } = useAuthForm()
 const { data: status } = await useFetch('/api/auth/status')
-const next = computed(() => (typeof route.query.suite === 'string' ? route.query.suite : '/'))
+const next = computed(() => (typeof route.query.next === 'string' ? route.query.next : '/'))
 
 function fillDemo() {
   if (!status.value?.demo) return

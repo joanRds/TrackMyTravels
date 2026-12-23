@@ -35,7 +35,7 @@ const pastByYear = computed(() => {
   <main class="trips">
     <header class="head">
       <h1>Mes voyages</h1>
-      <UButton to="/voyages/nouveau" icon="i-lucide-plus" label="Nouveau voyage" />
+      <UButton to="/trips/new" icon="i-lucide-plus" label="Nouveau voyage" />
     </header>
 
     <p v-if="!trips.length" class="empty">

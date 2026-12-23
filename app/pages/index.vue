@@ -246,7 +246,7 @@ watch(picked, (code) => {
         <p v-if="!legs.length" class="legs-empty">Aucun trajet.</p>
         <ul v-else class="legs">
           <li v-for="(l, i) in legs" :key="i">
-            <NuxtLink :to="`/voyages/${l.tripId}`" class="leg">
+            <NuxtLink :to="`/trips/${l.tripId}`" class="leg">
               <span class="leg-route">{{ l.from }} → {{ l.to }}</span>
               <span class="leg-meta">
                 {{ l.tripTitle }}<template v-if="l.date"> · {{ formatDate(l.date) }}</template>

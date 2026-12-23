@@ -43,6 +43,15 @@ export default defineNuxtConfig({
     },
   },
   routeRules: {
+    // Anciennes adresses (avant le passage des pages en anglais)
+    '/voyages': { redirect: '/trips' },
+    '/voyages/nouveau': { redirect: '/trips/new' },
+    '/voyages/**': { redirect: '/trips/**' },
+    '/connexion': { redirect: '/login' },
+    '/inscription': { redirect: '/signup' },
+    '/bienvenue': { redirect: '/welcome' },
+    '/compte': { redirect: '/account' },
+    '/reinitialiser': { redirect: '/reset-password' },
     '/**': { headers: { 'referrer-policy': 'same-origin', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY' } },
   },
 })

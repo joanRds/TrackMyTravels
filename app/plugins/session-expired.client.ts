@@ -6,7 +6,7 @@ export default defineNuxtPlugin(() => {
       const url = typeof request === 'string' ? request : ''
       if (response.status === 401 && url.startsWith('/api/') && !url.startsWith('/api/auth/')) {
         await clear()
-        await navigateTo('/connexion')
+        await navigateTo('/login')
       }
     },
   }) as typeof $fetch

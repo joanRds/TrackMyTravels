@@ -15,7 +15,7 @@ async function create() {
   try {
     const trip = await $fetch<Trip>('/api/trips', { method: 'POST', body: form.value })
     toast.add({ title: 'Voyage créé', description: 'Ajoute maintenant ses étapes.', color: 'primary', icon: 'i-lucide-check' })
-    await navigateTo(`/voyages/${trip.id}`)
+    await navigateTo(`/trips/${trip.id}`)
   } catch (e) {
     error.value = apiError(e, 'Le voyage n’a pas pu être créé. Vérifie que le serveur tourne, puis réessaie.')
   } finally {
@@ -26,7 +26,7 @@ async function create() {
 
 <template>
   <main class="new">
-    <UButton to="/voyages" color="neutral" variant="link" icon="i-lucide-chevron-left" label="Mes voyages" class="px-0" />
+    <UButton to="/trips" color="neutral" variant="link" icon="i-lucide-chevron-left" label="Mes voyages" class="px-0" />
     <h1>Nouveau voyage</h1>
     <form class="form" @submit.prevent="create">
       <TripFields v-model="form" />

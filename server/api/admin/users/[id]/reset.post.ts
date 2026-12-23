@@ -5,5 +5,5 @@ export default defineEventHandler(async (event) => {
   const user = await findUserById(id)
   if (!user?.passwordHash) throw createError({ statusCode: 404, statusMessage: 'Compte introuvable' })
   const { token, expiresAt } = await createAuthToken({ kind: 'reset', userId: id, createdBy: getCurrentUserId(event), ttlMs: RESET_HOURS * 3600_000 })
-  return { path: `/reinitialiser?jeton=${token}`, expiresAt }
+  return { path: `/reset-password?token=${token}`, expiresAt }
 })

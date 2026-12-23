@@ -131,7 +131,7 @@ const transportIcon = (mode: string) => (mode in transports ? transports[mode as
       </dl>
     </section>
 
-    <NuxtLink v-if="stats.nextTrip" :to="`/voyages/${stats.nextTrip.id}`" class="next">
+    <NuxtLink v-if="stats.nextTrip" :to="`/trips/${stats.nextTrip.id}`" class="next">
       <span class="next-days">{{ stats.nextTrip.daysUntil === 0 ? 'C’est aujourd’hui' : `J−${fmt(stats.nextTrip.daysUntil)}` }}</span>
       <span>
         Prochain départ : <strong>{{ stats.nextTrip.title }}</strong>, le {{ formatDate(stats.nextTrip.startDate) }}
@@ -206,14 +206,14 @@ const transportIcon = (mode: string) => (mode in transports ? transports[mode as
           <div v-if="stats.tripWithMostCountries">
             <dt>Voyage avec le plus de pays</dt>
             <dd>
-              <NuxtLink :to="`/voyages/${stats.tripWithMostCountries.id}`">{{ stats.tripWithMostCountries.title }}</NuxtLink>,
+              <NuxtLink :to="`/trips/${stats.tripWithMostCountries.id}`">{{ stats.tripWithMostCountries.title }}</NuxtLink>,
               {{ plural(stats.tripWithMostCountries.countries, 'pays', 'pays') }}
             </dd>
           </div>
           <div v-if="stats.longestTrip">
             <dt>Voyage le plus long</dt>
             <dd>
-              <NuxtLink :to="`/voyages/${stats.longestTrip.id}`">{{ stats.longestTrip.title }}</NuxtLink>,
+              <NuxtLink :to="`/trips/${stats.longestTrip.id}`">{{ stats.longestTrip.title }}</NuxtLink>,
               {{ plural(stats.longestTrip.days, 'jour', 'jours') }}
             </dd>
           </div>

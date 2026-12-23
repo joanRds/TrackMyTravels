@@ -77,7 +77,7 @@ async function deleteTrip() {
   if (!ok) return
   await $fetch(`/api/trips/${id}`, { method: 'DELETE' })
   toast.add({ title: 'Voyage supprimé', color: 'neutral', icon: 'i-lucide-trash-2' })
-  await navigateTo('/voyages')
+  await navigateTo('/trips')
 }
 
 // --- Étapes ---
@@ -279,7 +279,7 @@ async function setCover(photoId: string) {
 <template>
   <main v-if="trip" class="trip">
     <div class="content">
-      <UButton to="/voyages" color="neutral" variant="link" icon="i-lucide-chevron-left" label="Mes voyages" class="px-0" />
+      <UButton to="/trips" color="neutral" variant="link" icon="i-lucide-chevron-left" label="Mes voyages" class="px-0" />
 
       <header v-if="!editingTrip" class="trip-head">
         <h1>{{ trip.title }}</h1>
@@ -575,7 +575,7 @@ async function setCover(photoId: string) {
   <main v-else class="missing">
     <h1>Voyage introuvable</h1>
     <p>{{ loadError?.statusCode === 404 ? 'Ce voyage n’existe pas ou a été supprimé.' : 'Le serveur ne répond pas. Réessaie dans un instant.' }}</p>
-    <UButton to="/voyages" color="neutral" variant="outline" label="Revenir à mes voyages" />
+    <UButton to="/trips" color="neutral" variant="outline" label="Revenir à mes voyages" />
   </main>
 </template>
 

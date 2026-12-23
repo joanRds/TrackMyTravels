@@ -1,7 +1,7 @@
 <script setup lang="ts">
 useHead({ title: 'Inscription · TrackMyTravels' })
 const route = useRoute()
-const token = computed(() => (typeof route.query.jeton === 'string' ? route.query.jeton : ''))
+const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''))
 const { data: link, error: linkError } = await useFetch('/api/auth/link', { query: { token, kind: 'invite' } })
 const form = reactive({ name: '', email: '', password: '' })
 const { pending, error, submit } = useAuthForm()

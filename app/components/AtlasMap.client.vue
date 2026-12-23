@@ -262,7 +262,7 @@ onMounted(() => {
         const title = document.createElement('strong')
         title.textContent = String(hit.properties?.title ?? '')
         const link = document.createElement('a')
-        link.href = `/voyages/${encodeURIComponent(String(hit.properties?.tripId))}`
+        link.href = `/trips/${encodeURIComponent(String(hit.properties?.tripId))}`
         link.textContent = 'Ouvrir le voyage'
         link.addEventListener('click', (ev) => {
           ev.preventDefault()
