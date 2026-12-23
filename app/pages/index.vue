@@ -2,6 +2,7 @@
 import 'flag-icons/css/flag-icons.min.css'
 import type { AtlasRoute } from '~/components/AtlasMap.client.vue'
 import { continentsFr, type CountriesState } from '~/composables/useCountries'
+import { formatDate, transports, type Transport } from '~/composables/useTravel'
 
 useHead({ title: 'Mon atlas · TrackMyTravels' })
 
@@ -23,6 +24,27 @@ onMounted(() => {
 })
 
 const selected = ref<string | null>(null)
+
+// Filtre par moyen de transport, venu des statistiques (/?transport=train).
+const route = useRoute()
+const transportFilter = computed(() => (typeof route.query.transport === 'string' ? route.query.transport : null))
+const transportLabel = computed(() => {
+  const m = transportFilter.value
+  return m && m in transports ? transports[m as Transport].label : 'Transport non précisé'
+})
+const transportIcon = computed(() => {
+  const m = transportFilter.value
+  return m && m in transports ? transports[m as Transport].icon : 'i-lucide-route'
+})
+interface Leg { tripId: string; tripTitle: string; from: string; to: string; km: number; date: string | null; airline: string | null; flightNumber: string | null }
+const { data: legs } = await useFetch<Leg[]>('/api/legs', {
+  query: computed(() => ({ mode: transportFilter.value ?? '' })),
+  default: () => [],
+  immediate: !!transportFilter.value,
+  watch: [transportFilter],
+})
+const legsOpen = ref(false)
+const clearTransport = () => navigateTo({ path: '/', query: {} })
 const toast = useToast()
 
 const countryIndex = computed(() => {
@@ -133,9 +155,16 @@ watch(picked, (code) => {
         :routes="routes"
         :show-routes="showRoutes"
         :show-detail="showDetail"
+        :transport="transportFilter"
         @select="selected = $event"
       />
-      <div v-if="routes.length" class="map-options">
+      <div v-if="transportFilter" class="transport-filter" role="status">
+        <UIcon :name="transportIcon" class="transport-filter-icon" aria-hidden="true" />
+        <span><strong>{{ transportLabel }}</strong> · {{ legs.length }} {{ legs.length > 1 ? 'trajets' : 'trajet' }}</span>
+        <UButton size="xs" color="neutral" variant="outline" label="Liste" icon="i-lucide-list" @click="legsOpen = true" />
+        <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-x" aria-label="Retirer le filtre" @click="clearTransport" />
+      </div>
+      <div v-else-if="routes.length" class="map-options">
         <USwitch v-model="showRoutes" label="Afficher les trajets" size="sm" />
         <USwitch v-if="showRoutes" v-model="showDetail" label="Détail des étapes" size="sm" />
       </div>
@@ -211,10 +240,40 @@ watch(picked, (code) => {
         </div>
       </section>
     </aside>
+
+    <UModal v-model:open="legsOpen" :title="`Trajets · ${transportLabel}`" description="Tous les trajets de tes voyages terminés faits avec ce moyen de transport.">
+      <template #body>
+        <p v-if="!legs.length" class="legs-empty">Aucun trajet.</p>
+        <ul v-else class="legs">
+          <li v-for="(l, i) in legs" :key="i">
+            <NuxtLink :to="`/voyages/${l.tripId}`" class="leg">
+              <span class="leg-route">{{ l.from }} → {{ l.to }}</span>
+              <span class="leg-meta">
+                {{ l.tripTitle }}<template v-if="l.date"> · {{ formatDate(l.date) }}</template>
+                <template v-if="l.airline || l.flightNumber"> · {{ [l.airline, l.flightNumber].filter(Boolean).join(' ') }}</template>
+              </span>
+              <span class="leg-km">{{ new Intl.NumberFormat('fr-FR').format(l.km) }} km</span>
+            </NuxtLink>
+          </li>
+        </ul>
+      </template>
+    </UModal>
   </main>
 </template>
 
 <style scoped>
+.transport-filter {
+  position: absolute; left: 0.75rem; bottom: 0.75rem; z-index: 2;
+  display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.6rem 0.4rem 0.8rem;
+  background: rgb(7 28 38 / 0.85); border: 1px solid var(--glow); border-radius: 10px; backdrop-filter: blur(6px);
+}
+.transport-filter-icon { color: var(--gold); width: 1.1rem; height: 1.1rem; }
+.legs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.legs-empty { color: var(--mist); margin: 0; }
+.leg { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--shoal); color: inherit; text-decoration: none; }
+.leg:hover .leg-route { text-decoration: underline; text-decoration-color: var(--glow); text-underline-offset: 4px; }
+.leg-meta { grid-column: 1; color: var(--mist); font-size: 0.85rem; }
+.leg-km { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-variant-numeric: tabular-nums; }
 .atlas {
   position: relative;
   flex: none;

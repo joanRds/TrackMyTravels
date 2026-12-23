@@ -157,15 +157,18 @@ const transportIcon = (mode: string) => (mode in transports ? transports[mode as
           Place les étapes de tes voyages terminés sur la carte pour calculer les distances.
         </p>
         <ul v-else class="bars">
-          <li v-for="t in stats.distanceByTransport" :key="t.mode" :title="`${plural(t.legs, 'trajet', 'trajets')}`">
-            <span class="bar-name">
-              <UIcon :name="transportIcon(t.mode)" class="bar-icon" aria-hidden="true" />
-              {{ transportLabel(t.mode) }}
-            </span>
-            <span class="bar-track"><span class="bar bar--glow" :style="{ width: `${Math.max(1, (t.km / maxKm) * 100)}%` }" /></span>
-            <span class="bar-value">{{ fmt(t.km) }} km</span>
+          <li v-for="t in stats.distanceByTransport" :key="t.mode">
+            <NuxtLink :to="{ path: '/', query: { transport: t.mode } }" class="bar-link" :title="`Voir les ${plural(t.legs, 'trajet', 'trajets')} sur la carte`">
+              <span class="bar-name">
+                <UIcon :name="transportIcon(t.mode)" class="bar-icon" aria-hidden="true" />
+                {{ transportLabel(t.mode) }}
+              </span>
+              <span class="bar-track"><span class="bar bar--glow" :style="{ width: `${Math.max(1, (t.km / maxKm) * 100)}%` }" /></span>
+              <span class="bar-value">{{ fmt(t.km) }} km</span>
+            </NuxtLink>
           </li>
         </ul>
+        <p v-if="stats.distanceByTransport.length" class="note">Appuie sur un transport pour voir ses trajets sur la carte.</p>
         <p class="note">
           Les distances sont à vol d’oiseau : on mesure la ligne la plus courte sur le globe entre deux étapes consécutives
           (grand cercle), pas la longueur réelle de la route, de la voie ferrée ou du trajet aérien. Seules les étapes placées sur la carte comptent.
@@ -315,7 +318,11 @@ h2 { font-size: var(--step-1); margin-bottom: 1.25rem; }
 
 /* Barres horizontales */
 .bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
-.bars li { display: grid; grid-template-columns: 9.5rem 1fr 5.5rem; align-items: center; gap: 0.75rem; }
+.bars li, .bar-link { display: grid; grid-template-columns: 9.5rem 1fr 5.5rem; align-items: center; gap: 0.75rem; }
+.bars li:has(> .bar-link) { display: block; }
+.bar-link { color: inherit; text-decoration: none; border-radius: 6px; margin: -0.25rem -0.4rem; padding: 0.25rem 0.4rem; }
+.bar-link:hover, .bar-link:focus-visible { background: rgb(127 230 211 / 0.07); }
+.bar-link:hover .bar-name { text-decoration: underline; text-decoration-color: var(--glow); text-underline-offset: 4px; }
 .note { color: var(--mist); font-size: var(--step--1); margin: 1rem 0 0; max-width: 60ch; }
 .bar-name { display: flex; align-items: center; gap: 0.5rem; }
 .bar-icon { color: var(--gold); width: 1.1rem; height: 1.1rem; flex: none; filter: drop-shadow(0 0 3px rgb(255 209 102 / 0.5)); }
@@ -344,7 +351,7 @@ h2 { font-size: var(--step-1); margin-bottom: 1.25rem; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
-  .bars li { grid-template-columns: 1fr auto; }
+  .bars li, .bar-link { grid-template-columns: 1fr auto; }
   .bars .bar-track { grid-column: 1 / -1; grid-row: 2; }
   .bars .bar-value { grid-column: 2; grid-row: 1; }
   .next { flex-direction: column; align-items: flex-start; gap: 0.25rem; }

@@ -7,12 +7,12 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 maplibregl.setWorkerUrl(workerUrl)
 import type { CountryCollection, CountriesState } from '~/composables/useCountries'
 
-// Un voyage : ses points [lng, lat, 1 si on y arrive en avion].
+// Un voyage : ses points [lng, lat, 1 si on y arrive en avion, moyen de transport pour y arriver].
 export interface AtlasRoute {
   id: string
   title: string
   status: 'planned' | 'done'
-  points: [number, number, number][]
+  points: [number, number, number, string?][]
 }
 
 const props = defineProps<{
@@ -22,6 +22,8 @@ const props = defineProps<{
   routes?: AtlasRoute[]
   showRoutes?: boolean
   showDetail?: boolean
+  // Si renseigné : seuls les trajets des voyages terminés faits avec ce moyen de transport.
+  transport?: string | null
 }>()
 const emit = defineEmits<{ select: [code: string | null] }>()
 
@@ -30,15 +32,15 @@ let map: maplibregl.Map | undefined
 
 // Lignes des voyages : les vols sont des arcs, comme sur la carte d'un voyage ; longitudes dépliées
 // pour éviter le tour du monde à l'antiméridien.
-const kmBetween = (a: number[], b: number[]) => {
+const kmBetween = (a: readonly (number | string | undefined)[], b: readonly (number | string | undefined)[]) => {
   const rad = Math.PI / 180
-  const h = Math.sin(((b[1]! - a[1]!) * rad) / 2) ** 2 + Math.cos(a[1]! * rad) * Math.cos(b[1]! * rad) * Math.sin(((b[0]! - a[0]!) * rad) / 2) ** 2
+  const h = Math.sin((((b[1] as number) - (a[1] as number)) * rad) / 2) ** 2 + Math.cos((a[1] as number) * rad) * Math.cos((b[1] as number) * rad) * Math.sin((((b[0] as number) - (a[0] as number)) * rad) / 2) ** 2
   return 2 * 6371 * Math.asin(Math.sqrt(h))
 }
 
 // Vue simplifiée : un seul trait de la première étape à la dernière. Pour un aller-retour (départ et retour au
 // même endroit), on va jusqu'à l'étape la plus éloignée du départ. Un trait long est tracé en arc.
-function simplified(points: [number, number, number][]): [number, number, number][] {
+function simplified(points: [number, number, number, string?][]): [number, number, number, string?][] {
   const first = points[0]!
   let last = points[points.length - 1]!
   if (kmBetween(first, last) < 30) last = points.reduce((far, p) => (kmBetween(first, p) > kmBetween(first, far) ? p : far), first)
@@ -49,13 +51,15 @@ function simplified(points: [number, number, number][]): [number, number, number
 function routeFeatures() {
   const features: GeoJSON.Feature<GeoJSON.LineString>[] = []
   for (const r of props.routes ?? []) {
-    const pts = props.showDetail ? r.points : simplified(r.points)
+    if (props.transport && r.status !== 'done') continue
+    const pts = props.showDetail || props.transport ? r.points : simplified(r.points)
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1]!
       const b = pts[i]!
       let bx = b[0]
       if (bx - a[0] > 180) bx -= 360
       else if (bx - a[0] < -180) bx += 360
+      if (props.transport && b[3] !== props.transport) continue
       const plane = b[2] === 1
       const coords: [number, number][] = [[a[0], a[1]]]
       if (plane) {
@@ -300,7 +304,7 @@ function centerOf(code: string): [number, number] | null {
 }
 
 watch(
-  () => [props.routes, props.showDetail],
+  () => [props.routes, props.showDetail, props.transport],
   () => (map?.getSource('routes') as maplibregl.GeoJSONSource | undefined)?.setData(routeFeatures()),
   { deep: true },
 )

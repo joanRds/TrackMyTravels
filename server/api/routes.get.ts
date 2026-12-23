@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
       ...t,
       points: steps
         .filter((s) => s.tripId === t.id && s.lat != null && s.lng != null)
-        .map((s) => [s.lng!, s.lat!, s.transport === 'plane' ? 1 : 0] as [number, number, number]),
+        .map((s) => [s.lng!, s.lat!, s.transport === 'plane' ? 1 : 0, s.transport ?? 'unknown'] as [number, number, number, string]),
     }))
     .filter((t) => t.points.length > 1)
 })
