@@ -71,7 +71,7 @@ export default defineEventHandler(async (event) => {
     countries: [...countries],
     topTransport: topTransport ? { mode: topTransport[0], km: Math.round(topTransport[1]) } : null,
     transports: [...byTransport.entries()].sort((a, b) => b[1] - a[1]).map(([m]) => m),
-    mostVisitedCountry: mostVisited && mostVisited[1] > 1 ? mostVisited[0] : null,
+    mostVisitedCountry: mostVisited && mostVisited[1] > 1 ? { code: mostVisited[0], visits: mostVisited[1] } : null,
     routes,
   }
 })

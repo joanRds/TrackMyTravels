@@ -12,7 +12,7 @@ export interface YearRecapData {
   days: number
   countries: string[]
   topTransport: { mode: string; km: number } | null
-  mostVisitedCountry: string | null
+  mostVisitedCountry: { code: string; visits: number } | null
   routes: { lat: number; lng: number; transport: string | null }[][]
 }
 
@@ -89,11 +89,11 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
   const known = mode && mode in transports ? (mode as Transport) : null
   const flagCodes = data.countries
   const [logo, icon, topFlag, ...flags] = await Promise.all([
-    loadImage('/logo.svg'),
+    loadImage('/favicon.svg'),
     known
       ? loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" style="color:${C.gold}">${transportSvgBodies[known]}</svg>`)}`)
       : Promise.resolve(null),
-    data.mostVisitedCountry && flagUrl(data.mostVisitedCountry) ? loadImage(flagUrl(data.mostVisitedCountry)!) : Promise.resolve(null),
+    data.mostVisitedCountry && flagUrl(data.mostVisitedCountry.code) ? loadImage(flagUrl(data.mostVisitedCountry.code)!) : Promise.resolve(null),
     ...flagCodes.map((c) => (flagUrl(c) ? loadImage(flagUrl(c)!) : Promise.resolve(null))),
   ])
 
@@ -116,16 +116,16 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
   ctx.fillRect(0, 0, W, 900)
 
   // Logo et nom (sous la zone masquée par l'interface des stories)
-  if (logo) ctx.drawImage(logo, 60, 270, 76, 76)
+  if (logo) ctx.drawImage(logo, 64, 256, 76, 76)
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'left'
   ctx.font = `700 50px ${DISPLAY}`
   ctx.letterSpacing = '-1.75px'
-  ctx.fillStyle = C.ink
-  ctx.fillText('TrackMy', 154, 310)
+  ctx.fillStyle = C.sand
+  ctx.fillText('TrackMy', 158, 296)
   const w1 = ctx.measureText('TrackMy').width
   ctx.fillStyle = C.gold
-  ctx.fillText('Travels', 154 + w1, 310)
+  ctx.fillText('Travels', 158 + w1, 296)
   ctx.letterSpacing = '0px'
 
   // Année
@@ -133,33 +133,33 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
   ctx.font = `700 36px ${TEXT}`
   ctx.fillStyle = C.glow
   ctx.letterSpacing = '4px'
-  ctx.fillText(tr('wrapped.kicker').toUpperCase(), 60, 418)
+  ctx.fillText(tr('wrapped.kicker').toUpperCase(), 64, 396)
   ctx.letterSpacing = '0px'
-  ctx.font = `800 210px ${DISPLAY}`
+  ctx.font = `800 170px ${DISPLAY}`
   ctx.fillStyle = C.sand
   ctx.shadowColor = 'rgb(7 28 35 / 0.8)'
   ctx.shadowBlur = 24
-  ctx.fillText(String(data.year), 52, 598)
+  ctx.fillText(String(data.year), 56, 546)
   ctx.shadowBlur = 0
 
   // Carte
-  const mapBox = { x: 40, y: 650, w: W - 80, h: 400 }
+  const mapBox = { x: 64, y: 580, w: W - 128, h: 370 }
   drawYearMap(ctx, data, shapes, mapBox)
 
   // Kilomètres
-  const kmY = mapBox.y + mapBox.h + 190
+  const kmY = mapBox.y + mapBox.h + 160
   if (data.km > 0) {
-    ctx.font = `800 170px ${DISPLAY}`
+    ctx.font = `800 140px ${DISPLAY}`
     ctx.fillStyle = C.sand
-    ctx.fillText(spaced(data.km), 56, kmY)
+    ctx.fillText(spaced(data.km), 64, kmY)
     const kw = ctx.measureText(spaced(data.km)).width
     ctx.font = `700 52px ${TEXT}`
     ctx.fillStyle = C.glow
-    ctx.fillText('km', 56 + kw + 22, kmY)
+    ctx.fillText('km', 64 + kw + 22, kmY)
     ctx.font = `400 32px ${TEXT}`
     ctx.fillStyle = C.mist
     const laps = data.km / 40075
-    ctx.fillText(laps >= 0.1 ? tr('recap.lapsLine', { n: numFmt({ maximumFractionDigits: laps >= 1 ? 1 : 2 }).format(laps) }) : tr('recap.kmLine'), 56, kmY + 52)
+    ctx.fillText(laps >= 0.1 ? tr('recap.lapsLine', { n: numFmt({ maximumFractionDigits: laps >= 1 ? 1 : 2 }).format(laps) }) : tr('recap.kmLine'), 56, kmY + 46)
   }
 
   // Nuits, pays, voyages
@@ -168,24 +168,24 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
     { value: String(data.countries.length), label: tr('recap.countries', undefined, data.countries.length) },
     { value: String(data.trips), label: tr('wrapped.trips', undefined, data.trips) },
   ]
-  const cw = (W - 120) / cells.length
-  const rowY = kmY + 180
+  const cw = (W - 128) / cells.length
+  const rowY = kmY + 150
   cells.forEach((c, i) => {
-    const x = 60 + i * cw
+    const x = 64 + i * cw
     if (i > 0) {
       ctx.fillStyle = C.shoal
-      ctx.fillRect(x - 18, rowY - 70, 3, 110)
+      ctx.fillRect(x - 18, rowY - 64, 3, 100)
     }
-    ctx.font = `800 84px ${DISPLAY}`
+    ctx.font = `800 76px ${DISPLAY}`
     ctx.fillStyle = C.ink
     ctx.fillText(c.value, x, rowY)
     ctx.font = `400 32px ${TEXT}`
     ctx.fillStyle = C.mist
-    ctx.fillText(c.label, x, rowY + 42)
+    ctx.fillText(c.label, x, rowY + 40)
   })
 
   // Transport préféré et pays le plus visité
-  const hy = rowY + 90
+  const hy = rowY + 72
   const blocks: { label: string; text: string; draw: (x: number, y: number) => void }[] = []
   if (data.topTransport) {
     blocks.push({
@@ -197,7 +197,7 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
   if (data.mostVisitedCountry) {
     blocks.push({
       label: tr('wrapped.topCountry'),
-      text: countryName(data.mostVisitedCountry),
+      text: `${countryName(data.mostVisitedCountry.code)} (${data.mostVisitedCountry.visits})`,
       draw: (x, y) => {
         if (!topFlag) return
         ctx.save()
@@ -208,45 +208,45 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
       },
     })
   }
-  const bw = (W - 120 - 24) / 2
+  const bw = (W - 128 - 24) / 2
   blocks.forEach((b, i) => {
-    const x = 60 + i * (bw + 24)
+    const x = 64 + i * (bw + 24)
     ctx.fillStyle = 'rgb(7 28 35 / 0.7)'
-    roundRect(ctx, x, hy, bw, 150, 28)
+    roundRect(ctx, x, hy, bw, 134, 28)
     ctx.fill()
     ctx.lineWidth = 3
     ctx.strokeStyle = C.shoal
     ctx.stroke()
     ctx.font = `400 28px ${TEXT}`
     ctx.fillStyle = C.mist
-    ctx.fillText(b.label, x + 28, hy + 46)
-    b.draw(x + 28, hy + 62)
+    ctx.fillText(b.label, x + 28, hy + 40)
+    b.draw(x + 28, hy + 48)
     const fitted = fitText(ctx, b.text, bw - 28 - 100 - 24, 1, 44, 28, 700)
     ctx.font = `700 ${fitted.size}px ${DISPLAY}`
     ctx.fillStyle = C.ink
     ctx.textBaseline = 'middle'
-    ctx.fillText(fitted.lines[0]!, x + 28 + 100, hy + 62 + 44)
+    ctx.fillText(fitted.lines[0]!, x + 28 + 100, hy + 48 + 42)
     ctx.textBaseline = 'alphabetic'
   })
 
   // Drapeaux : tous, sur plusieurs lignes, rétrécis si besoin pour tenir dans la zone libre.
   const drawn = flags.filter(Boolean) as HTMLImageElement[]
-  const fy = hy + 150 + 40
-  const avail = 1860 - fy
+  const fy = hy + 134 + 32
+  const avail = 1670 - fy
   let fw = 84
   let perRow = 1
   let rows = 1
   for (; fw >= 24; fw -= 4) {
     const gap = Math.round(fw * 0.24)
     const fh = fw * 0.75
-    perRow = Math.max(1, Math.floor((W - 120 + gap) / (fw + gap)))
+    perRow = Math.max(1, Math.floor((W - 128 + gap) / (fw + gap)))
     rows = Math.ceil(drawn.length / perRow)
     if (rows * fh + (rows - 1) * gap <= avail) break
   }
   const fh = fw * 0.75
   const gap = Math.round(fw * 0.24)
   drawn.forEach((img, i) => {
-    const x = 60 + (i % perRow) * (fw + gap)
+    const x = 64 + (i % perRow) * (fw + gap)
     const y = fy + Math.floor(i / perRow) * (fh + gap)
     ctx.save()
     roundRect(ctx, x, y, fw, fh, Math.max(3, fw / 10))

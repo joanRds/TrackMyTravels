@@ -291,7 +291,7 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
   const stats = recapStats(trip)
   const cover: Photo | undefined = trip.photos.find((p) => p.id === trip.coverPhotoId) ?? trip.photos[0]
   const [logo, coverImg, ...flags] = await Promise.all([
-    loadImage('/logo.svg'),
+    loadImage('/favicon.svg'),
     cover ? loadImage(photoUrl(cover, 'large')) : Promise.resolve(null),
     ...stats.countries.slice(0, 8).map((c) => (flagUrl(c) ? loadImage(flagUrl(c)!) : Promise.resolve(null))),
   ])
@@ -347,7 +347,7 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
   ctx.textAlign = 'left'
   ctx.font = '700 50px "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif'
   ctx.letterSpacing = '-1.75px'
-  ctx.fillStyle = C.ink
+  ctx.fillStyle = C.sand
   ctx.fillText('TrackMy', 154, 310)
   const w1 = ctx.measureText('TrackMy').width
   ctx.fillStyle = C.gold
