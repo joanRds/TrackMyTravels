@@ -181,6 +181,18 @@ export const visitedCountries = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.countryCode] })],
 )
 
+// Pays à visiter (liste d'envies de l'onglet Explorer), avec une note libre.
+export const wishlistCountries = pgTable(
+  'wishlist_countries',
+  {
+    userId: userId(),
+    countryCode: char('country_code', { length: 2 }).notNull(),
+    note: text('note'),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.countryCode] })],
+)
+
 // Bases du voyageur (aéroports de départ, ville où il habite…) : elles ne comptent pas dans le « pays le plus visité ».
 export const bases = pgTable('bases', {
   id: uuid('id').primaryKey().defaultRandom(),

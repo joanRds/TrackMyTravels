@@ -4,6 +4,7 @@ import { and, eq, isNotNull } from 'drizzle-orm'
 // - manual : cochés à la main
 // - fromTrips : présents dans une étape d'un voyage terminé
 // - planned : présents seulement dans des voyages prévus
+// - wishlist : pays à visiter (Explorer), ni visités ni prévus
 export default defineEventHandler(async (event) => {
   const db = useDb()
   const userId = await getCurrentUserId(event)
@@ -26,5 +27,12 @@ export default defineEventHandler(async (event) => {
     ...new Set(stepRows.filter((r) => r.status === 'planned' && !visited.has(r.code!)).map((r) => r.code!)),
   ]
 
-  return { manual, fromTrips, planned }
+  const wishRows = await db
+    .select({ code: schema.wishlistCountries.countryCode })
+    .from(schema.wishlistCountries)
+    .where(eq(schema.wishlistCountries.userId, userId))
+  // Une envie déjà visitée ou prévue garde son statut plus fort.
+  const wishlist = wishRows.map((r) => r.code).filter((c) => !visited.has(c) && !planned.includes(c))
+
+  return { manual, fromTrips, planned, wishlist }
 })

@@ -23,4 +23,5 @@ export interface CountriesState {
   manual: string[]
   fromTrips: string[]
   planned: string[]
+  wishlist?: string[]
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import 'flag-icons/css/flag-icons.min.css'
 import type { CountriesState } from '~/composables/useCountries'
+import { apiError, type Trip } from '~/composables/useTravel'
 
 const { t, locale } = useI18n()
 useHead(() => ({ title: `${t('explorer.title')} · TrackMyTravels` }))
@@ -28,8 +29,10 @@ const { data: shapes } = useCountryShapes()
 // Fiches des pays : un fichier de l'app (scripts/build-countries.mjs), aucun appel externe.
 const { data: info } = useFetch<Record<string, CountryInfo>>(() => (locale.value === 'en' ? '/countries-info.en.json' : '/countries-info.json'), { server: false, key: 'country-info' })
 const { data: state } = await useFetch<CountriesState>('/api/countries', {
-  default: () => ({ manual: [], fromTrips: [], planned: [] }),
+  default: () => ({ manual: [], fromTrips: [], planned: [], wishlist: [] }),
 })
+const { data: wishes, refresh: refreshWishes } = await useFetch<{ code: string; note: string | null }[]>('/api/wishlist', { default: () => [] })
+const toast = useToast()
 
 const route = useRoute()
 const router = useRouter()
@@ -38,11 +41,14 @@ watch(selected, (code) => router.replace({ query: code ? { country: code } : {} 
 
 const visitedSet = computed(() => new Set([...state.value.manual, ...state.value.fromTrips]))
 const current = computed(() => (selected.value ? info.value?.[selected.value] ?? null : null))
+const wishSet = computed(() => new Set(wishes.value.map((w) => w.code)))
+const wish = computed(() => (selected.value ? wishes.value.find((w) => w.code === selected.value) ?? null : null))
 const status = computed(() => {
   const code = selected.value
   if (!code) return null
   if (visitedSet.value.has(code)) return { label: t('explorer.status.visited'), tone: 'visited' as const }
   if (state.value.planned.includes(code)) return { label: t('explorer.status.planned'), tone: 'planned' as const }
+  if (wishSet.value.has(code)) return { label: t('explorer.status.wish'), tone: 'wish' as const }
   return { label: t('explorer.status.none'), tone: 'none' as const }
 })
 
@@ -91,6 +97,54 @@ function randomCountry() {
 }
 
 const nameOf = (code: string) => info.value?.[code]?.name ?? code
+
+// Pays à visiter : liste d'envies, avec une note libre par pays.
+const listOpen = ref(false)
+const note = ref('')
+const busy = ref(false)
+watch([selected, wish], () => (note.value = wish.value?.note ?? ''), { immediate: true })
+const canWish = computed(() => !!selected.value && !visitedSet.value.has(selected.value) && !state.value.planned.includes(selected.value))
+
+async function refreshAll() {
+  const fresh = await $fetch<CountriesState>('/api/countries')
+  state.value = fresh
+  await refreshWishes()
+}
+async function setWish(add: boolean, withNote = false) {
+  const code = selected.value
+  if (!code || busy.value) return
+  busy.value = true
+  try {
+    if (add) await $fetch(`/api/wishlist/${code}`, { method: 'PUT', body: { note: withNote ? note.value : (wish.value?.note ?? null) } })
+    else await $fetch(`/api/wishlist/${code}`, { method: 'DELETE' })
+    await refreshAll()
+    toast.add({ title: t(withNote ? 'explorer.wishSaved' : add ? 'explorer.wishAdded' : 'explorer.wishRemoved'), color: 'primary', icon: 'i-lucide-check' })
+  } catch (e) {
+    toast.add({ title: apiError(e, t('explorer.wishError')), color: 'error', icon: 'i-lucide-circle-alert' })
+  } finally {
+    busy.value = false
+  }
+}
+// Transforme l'envie en voyage prévu : un voyage et une première étape dans ce pays, puis l'envie disparaît.
+async function planTrip() {
+  const code = selected.value
+  if (!code || busy.value) return
+  busy.value = true
+  try {
+    const name = nameOf(code)
+    const trip = await $fetch<Trip>('/api/trips', { method: 'POST', body: { title: name, status: 'planned', description: wish.value?.note ?? null } })
+    await $fetch(`/api/trips/${trip.id}/steps`, { method: 'POST', body: { name, countryCode: code } })
+    if (wish.value) await $fetch(`/api/wishlist/${code}`, { method: 'DELETE' })
+    toast.add({ title: t('explorer.wishTripCreated'), color: 'primary', icon: 'i-lucide-check' })
+    await navigateTo(`/trips/${trip.id}`)
+  } catch (e) {
+    toast.add({ title: apiError(e, t('explorer.wishError')), color: 'error', icon: 'i-lucide-circle-alert' })
+    busy.value = false
+  }
+}
+function openFromList(code: string) {
+  selected.value = code
+}
 </script>
 
 <template>
@@ -115,7 +169,37 @@ const nameOf = (code: string) => info.value?.[code]?.name ?? code
         </template>
       </USelectMenu>
       <UButton icon="i-lucide-dices" :label="t('explorer.random')" color="primary" @click="randomCountry" />
+      <UButton
+        icon="i-lucide-heart"
+        :aria-label="t('explorer.wishlistOpen')"
+        :aria-pressed="listOpen"
+        :color="listOpen ? 'primary' : 'neutral'"
+        :variant="listOpen ? 'solid' : 'subtle'"
+        class="wish-btn"
+        @click="listOpen = !listOpen"
+      >
+        <span class="wish-label">{{ t('explorer.wishlist') }}</span>
+      </UButton>
     </div>
+
+    <section v-if="listOpen" class="wishlist" :class="{ 'wishlist--behind': selected }" :aria-label="t('explorer.wishlistTitle')">
+      <header class="wl-head">
+        <div>
+          <h2>{{ t('explorer.wishlistTitle') }}</h2>
+          <p class="note">{{ t('explorer.wishlistCount', wishes.length, { named: { n: wishes.length } }) }}</p>
+        </div>
+        <button class="close" type="button" :aria-label="t('explorer.wishlistClose')" @click="listOpen = false"><UIcon name="i-lucide-x" /></button>
+      </header>
+      <p v-if="!wishes.length" class="note">{{ t('explorer.wishlistEmpty') }}</p>
+      <ul v-else>
+        <li v-for="w in wishes" :key="w.code">
+          <button type="button" :class="{ active: w.code === selected }" @click="openFromList(w.code)">
+            <span :class="`fi fi-${w.code.toLowerCase()}`" class="flag" aria-hidden="true" />
+            <span class="wl-text"><strong>{{ nameOf(w.code) }}</strong><small v-if="w.note">{{ w.note }}</small></span>
+          </button>
+        </li>
+      </ul>
+    </section>
 
     <p v-if="!selected" class="hint">{{ t('explorer.hint') }}</p>
 
@@ -132,6 +216,25 @@ const nameOf = (code: string) => info.value?.[code]?.name ?? code
         </button>
       </header>
       <span v-if="status" class="badge" :class="`badge--${status.tone}`">{{ status.label }}</span>
+
+      <section v-if="canWish" class="wish-box">
+        <div class="wish-actions">
+          <UButton
+            v-if="!wish"
+            icon="i-lucide-heart"
+            :label="t('explorer.wishAdd')"
+            :loading="busy"
+            variant="subtle"
+            @click="setWish(true)"
+          />
+          <UButton v-else icon="i-lucide-heart-off" :label="t('explorer.wishRemove')" color="neutral" variant="subtle" :loading="busy" @click="setWish(false)" />
+          <UButton icon="i-lucide-map-plus" :label="t('explorer.wishToTrip')" :loading="busy" @click="planTrip" />
+        </div>
+        <div v-if="wish" class="wish-note">
+          <UTextarea v-model="note" :rows="2" :maxlength="1000" :placeholder="t('explorer.wishNotePlaceholder')" :aria-label="t('explorer.wishNote')" class="w-full" />
+          <UButton v-if="note !== (wish.note ?? '')" size="sm" :label="t('explorer.wishSave')" :loading="busy" @click="setWish(true, true)" />
+        </div>
+      </section>
 
       <dl class="facts-grid">
         <div v-for="r in rows" :key="r.label">
@@ -241,6 +344,7 @@ h1 { font-size: var(--step-2); font-variation-settings: 'wdth' 80; letter-spacin
 .badge { align-self: flex-start; font-size: var(--step--1); padding: 0.15rem 0.7rem; border-radius: 999px; border: 1px solid; margin-top: -0.3rem; }
 .badge--visited { color: var(--abyss); background: var(--sand); border-color: var(--sand); font-weight: 700; }
 .badge--planned { color: var(--sand); border-color: var(--sand); border-style: dashed; }
+.badge--wish { color: var(--glow); border-color: var(--glow); background: rgb(127 230 211 / 0.14); font-weight: 700; }
 .badge--none { color: var(--glow); border-color: var(--glow); }
 
 .facts-grid { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem 1rem; }
@@ -267,7 +371,53 @@ h2 { font-size: var(--step-0); color: var(--glow); margin-bottom: 0.5rem; }
 .neighbours button:hover { border-color: var(--sand); }
 .note { margin: 0; color: var(--mist); font-size: var(--step--1); }
 
+.wish-btn { flex: none; }
+.wish-box { display: flex; flex-direction: column; gap: 0.6rem; }
+.wish-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.wish-note { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
+.wishlist {
+  position: absolute;
+  z-index: 3;
+  top: 3.6rem;
+  left: 0.75rem;
+  width: min(22rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 5rem);
+  overflow-y: auto;
+  padding: 1rem 1rem 1.1rem;
+  border-radius: 14px;
+  background: rgb(7 28 35 / 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--shoal);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.wl-head { align-items: flex-start; justify-content: space-between; }
+.wishlist h2 { margin: 0; font-size: var(--step-1); }
+.wishlist ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.wishlist li button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 0.45rem 0.55rem;
+  cursor: pointer;
+}
+.wishlist li button:hover, .wishlist li button.active { border-color: var(--glow); background: rgb(127 230 211 / 0.08); }
+.wl-text { display: flex; flex-direction: column; min-width: 0; }
+.wl-text small { color: var(--mist); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 @media (max-width: 760px) {
+  .wish-label { display: none; }
+  /* La fiche d'un pays passe devant la liste sur petit écran. */
+  .wishlist--behind { display: none; }
+  .wishlist { max-height: 52%; }
   .toolbar { max-width: none; }
   .hint { bottom: 0.75rem; }
   /* Fiche en bas de l'écran, sous le globe, au-dessus de la zone du geste d'accueil de l'iPhone */

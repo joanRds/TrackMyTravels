@@ -483,7 +483,8 @@
     "status": {
       "visited": "Déjà visité",
       "planned": "Prévu",
-      "none": "À découvrir"
+      "none": "À découvrir",
+      "wish": "Envie de visite"
     },
     "millions": "{n} millions",
     "pop": "{pop} (2019)",
@@ -504,7 +505,25 @@
     "noBorders": "Aucune frontière terrestre avec un autre pays.",
     "noCard": "Pas de fiche pour ce territoire.",
     "close": "Fermer",
-    "globe": "Globe pour explorer les pays"
+    "globe": "Globe pour explorer les pays",
+    "wishStatus": "Envie de visite",
+    "wishAdd": "Ajouter aux envies",
+    "wishRemove": "Retirer des envies",
+    "wishNote": "Note",
+    "wishNotePlaceholder": "Pourquoi ce pays ? Quand y aller ?",
+    "wishSave": "Enregistrer la note",
+    "wishSaved": "Note enregistrée",
+    "wishAdded": "Ajouté à tes envies",
+    "wishRemoved": "Retiré de tes envies",
+    "wishError": "La liste d’envies n’a pas été mise à jour",
+    "wishToTrip": "Planifier un voyage",
+    "wishTripCreated": "Voyage créé",
+    "wishlist": "Mes envies",
+    "wishlistTitle": "Pays à visiter",
+    "wishlistEmpty": "Aucun pays pour l’instant. Ouvre une fiche pays et ajoute-le à tes envies.",
+    "wishlistCount": "Aucun pays | {n} pays | {n} pays",
+    "wishlistClose": "Fermer la liste",
+    "wishlistOpen": "Ouvrir la liste d’envies"
   },
   "recap": {
     "title": "Récapitulatif du voyage",

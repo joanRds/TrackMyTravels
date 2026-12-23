@@ -36,6 +36,7 @@ function hatchImage(color: string, bg: string) {
 function withStatus(): CountryCollection {
   const visited = new Set([...props.state.manual, ...props.state.fromTrips])
   const planned = new Set(props.state.planned)
+  const wish = new Set(props.state.wishlist ?? [])
   return {
     ...props.shapes,
     features: props.shapes.features.map((f, i) => ({
@@ -43,7 +44,7 @@ function withStatus(): CountryCollection {
       id: i,
       properties: {
         ...f.properties,
-        status: visited.has(f.properties.code) ? 'visited' : planned.has(f.properties.code) ? 'planned' : 'none',
+        status: visited.has(f.properties.code) ? 'visited' : planned.has(f.properties.code) ? 'planned' : wish.has(f.properties.code) ? 'wish' : 'none',
         selected: f.properties.code === props.selected,
       },
     })),
@@ -99,6 +100,8 @@ onMounted(() => {
             'fill-opacity-transition': { duration: 1400, delay: 200 },
           },
         },
+        { id: 'wish', type: 'fill', source: 'countries', filter: ['==', ['get', 'status'], 'wish'], paint: { 'fill-color': glow, 'fill-opacity': 0.32 } },
+        { id: 'wish-line', type: 'line', source: 'countries', filter: ['==', ['get', 'status'], 'wish'], paint: { 'line-color': glow, 'line-width': 1.2, 'line-opacity': 0.9 } },
         { id: 'planned', type: 'fill', source: 'countries', filter: ['==', ['get', 'status'], 'planned'], paint: { 'fill-pattern': 'hatch' } },
         {
           id: 'borders',

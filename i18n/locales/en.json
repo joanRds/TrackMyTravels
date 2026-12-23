@@ -483,7 +483,8 @@
     "status": {
       "visited": "Already visited",
       "planned": "Planned",
-      "none": "To discover"
+      "none": "To discover",
+      "wish": "On your wishlist"
     },
     "millions": "{n} million",
     "pop": "{pop} (2019)",
@@ -504,7 +505,25 @@
     "noBorders": "No land border with another country.",
     "noCard": "No card for this territory.",
     "close": "Close",
-    "globe": "Globe for exploring countries"
+    "globe": "Globe for exploring countries",
+    "wishStatus": "On your wishlist",
+    "wishAdd": "Add to wishlist",
+    "wishRemove": "Remove from wishlist",
+    "wishNote": "Note",
+    "wishNotePlaceholder": "Why this country? When to go?",
+    "wishSave": "Save note",
+    "wishSaved": "Note saved",
+    "wishAdded": "Added to your wishlist",
+    "wishRemoved": "Removed from your wishlist",
+    "wishError": "The wishlist wasn’t updated",
+    "wishToTrip": "Plan a trip",
+    "wishTripCreated": "Trip created",
+    "wishlist": "My wishlist",
+    "wishlistTitle": "Countries to visit",
+    "wishlistEmpty": "No countries yet. Open a country card and add it to your wishlist.",
+    "wishlistCount": "No countries | {n} country | {n} countries",
+    "wishlistClose": "Close the list",
+    "wishlistOpen": "Open the wishlist"
   },
   "recap": {
     "title": "Trip recap",
