@@ -8,3 +8,8 @@ dist
 *.log
 user_data.zip
 user_data/
+
+.DS_Store
+.claude/
+.fix.bundle
+security-audit.tgz
