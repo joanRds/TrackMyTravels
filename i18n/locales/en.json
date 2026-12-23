@@ -544,7 +544,9 @@
     "days": "day | days",
     "countries": "country | countries",
     "steps": "stop | stops",
-    "file": "recap"
+    "file": "recap",
+    "bg": "Background",
+    "bgNone": "No background"
   },
   "wrapped": {
     "title": "Year in review",

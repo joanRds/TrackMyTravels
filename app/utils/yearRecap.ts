@@ -3,7 +3,7 @@
 import type { CountryCollection } from '~/composables/useCountries'
 import { transports, type Transport } from '~/composables/useTravel'
 import { transportSvgBodies } from '~/utils/transportIcons'
-import { C, H, W, drawStars, flagUrl, fitText, loadImage, mercY, pathGeometry, roundRect } from '~/utils/tripRecap'
+import { C, H, W, drawStars, flagUrl, fitText, loadBackground, loadImage, mercY, paintBackground, pathGeometry, roundRect } from '~/utils/tripRecap'
 
 export interface YearRecapData {
   year: number
@@ -78,7 +78,7 @@ function drawYearMap(ctx: CanvasRenderingContext2D, data: YearRecapData, shapes:
   ctx.stroke()
 }
 
-export async function renderYearRecap(data: YearRecapData, shapes: CountryCollection): Promise<Blob> {
+export async function renderYearRecap(data: YearRecapData, shapes: CountryCollection, options: { background?: string | null } = {}): Promise<Blob> {
   await Promise.all([
     document.fonts.load(`800 80px ${DISPLAY}`),
     document.fonts.load(`700 30px ${TEXT}`),
@@ -88,8 +88,9 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
   const mode = data.topTransport?.mode
   const known = mode && mode in transports ? (mode as Transport) : null
   const flagCodes = data.countries
-  const [logo, icon, topFlag, ...flags] = await Promise.all([
+  const [logo, bgImg, icon, topFlag, ...flags] = await Promise.all([
     loadImage('/favicon.svg'),
+    loadBackground(options.background),
     known
       ? loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" style="color:${C.gold}">${transportSvgBodies[known]}</svg>`)}`)
       : Promise.resolve(null),
@@ -108,12 +109,15 @@ export async function renderYearRecap(data: YearRecapData, shapes: CountryCollec
   bg.addColorStop(1, '#05141a')
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, H)
-  drawStars(ctx, 700)
-  const halo = ctx.createRadialGradient(W * 0.8, 120, 0, W * 0.8, 120, 700)
-  halo.addColorStop(0, 'rgb(127 230 211 / 0.18)')
-  halo.addColorStop(1, 'rgb(127 230 211 / 0)')
-  ctx.fillStyle = halo
-  ctx.fillRect(0, 0, W, 900)
+  if (bgImg) paintBackground(ctx, bgImg)
+  else {
+    drawStars(ctx, 700)
+    const halo = ctx.createRadialGradient(W * 0.8, 120, 0, W * 0.8, 120, 700)
+    halo.addColorStop(0, 'rgb(127 230 211 / 0.18)')
+    halo.addColorStop(1, 'rgb(127 230 211 / 0)')
+    ctx.fillStyle = halo
+    ctx.fillRect(0, 0, W, 900)
+  }
 
   // Logo et nom (sous la zone masquée par l'interface des stories)
   if (logo) ctx.drawImage(logo, 64, 256, 76, 76)

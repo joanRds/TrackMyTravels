@@ -9,6 +9,7 @@ const year = defineModel<string>('year', { default: '' })
 const { t } = useI18n()
 const yearItems = computed(() => [...props.years].reverse().map((y) => ({ label: y, value: y })))
 
+const background = ref('')
 const loading = ref(false)
 const error = ref('')
 const blob = shallowRef<Blob | null>(null)
@@ -31,7 +32,7 @@ async function generate() {
       return
     }
     const { renderYearRecap } = await import('~/utils/yearRecap')
-    const img = await renderYearRecap(data, props.shapes)
+    const img = await renderYearRecap(data, props.shapes, { background: background.value })
     if (mine !== run) return
     blob.value = img
     if (url.value) URL.revokeObjectURL(url.value)
@@ -45,7 +46,7 @@ async function generate() {
   }
 }
 
-watch([open, year], () => open.value && generate(), { immediate: true })
+watch([open, year, background], () => open.value && generate(), { immediate: true })
 onBeforeUnmount(() => url.value && URL.revokeObjectURL(url.value))
 
 function download() {
@@ -74,6 +75,7 @@ async function share() {
         <label for="wrapped-year">{{ t('wrapped.year') }}</label>
         <USelect id="wrapped-year" v-model="year" :items="yearItems" size="sm" class="w-28" />
       </div>
+      <RecapBackgroundPick v-model="background" />
       <div class="preview">
         <img v-if="url && !loading && !empty" :src="url" :alt="t('wrapped.alt', { year })" class="story">
         <div v-else-if="empty" class="state">{{ t('wrapped.empty', { year }) }}</div>

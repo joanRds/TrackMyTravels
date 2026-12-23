@@ -544,7 +544,9 @@
     "days": "jour | jours",
     "countries": "pays | pays",
     "steps": "étape | étapes",
-    "file": "recap"
+    "file": "recap",
+    "bg": "Fond",
+    "bgNone": "Aucun fond"
   },
   "wrapped": {
     "title": "Bilan de l’année",

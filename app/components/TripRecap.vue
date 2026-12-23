@@ -8,6 +8,7 @@ const open = defineModel<boolean>('open', { default: false })
 const { t } = useI18n()
 const options = useLabelPrefs('recap')
 // Étapes retirées de l'image (toutes incluses par défaut).
+const background = ref('')
 const excluded = ref(new Set<string>())
 const includedCount = computed(() => props.trip.steps.length - excluded.value.size)
 function toggleStep(id: string, on: boolean) {
@@ -30,7 +31,7 @@ async function generate() {
   error.value = ''
   try {
     const { renderTripRecap } = await import('~/utils/tripRecap')
-    blob.value = await renderTripRecap(tripForImage.value, props.shapes, { numbers: options.numbers, names: options.names })
+    blob.value = await renderTripRecap(tripForImage.value, props.shapes, { numbers: options.numbers, names: options.names, background: background.value })
     if (url.value) URL.revokeObjectURL(url.value)
     url.value = URL.createObjectURL(blob.value)
   } catch {
@@ -48,7 +49,7 @@ watch(open, async (v) => {
   canShare.value = !!navigator.canShare?.({ files: [file] })
 })
 // Changer une option redessine l'image.
-watch(() => [options.numbers, options.names, excluded.value], () => open.value && generate())
+watch(() => [options.numbers, options.names, excluded.value, background.value], () => open.value && generate())
 onBeforeUnmount(() => url.value && URL.revokeObjectURL(url.value))
 
 async function fileName() {
@@ -81,6 +82,7 @@ async function share() {
         <USwitch v-model="options.numbers" :label="t('recap.numbers')" size="sm" />
         <USwitch v-model="options.names" :label="t('recap.names')" size="sm" />
       </div>
+      <RecapBackgroundPick v-model="background" />
       <details v-if="trip.steps.length > 1" class="steps-pick">
         <summary>{{ t('recap.stepsInImage', { n: includedCount, total: trip.steps.length }) }}</summary>
         <ul>

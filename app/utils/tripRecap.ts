@@ -35,6 +35,44 @@ export function loadImage(src: string): Promise<HTMLImageElement | null> {
   })
 }
 
+// Fond optionnel : une photo de couverture très floue (réduite puis agrandie, ce qui marche aussi sur Safari
+// où `ctx.filter` n'existe pas), sous un voile « Carnet de nuit » plus dense quand la photo est claire.
+export const recapPhotoUrl = (file: string) => `/photos/${file}.webp`
+
+export function paintBackground(ctx: CanvasRenderingContext2D, img: HTMLImageElement) {
+  const shrink = (src: CanvasImageSource, sw: number, sh: number, w: number, h: number, cover: boolean) => {
+    const c = document.createElement('canvas')
+    c.width = w
+    c.height = h
+    const k = cover ? Math.max(w / sw, h / sh) : Math.min(w / sw, h / sh)
+    const x = c.getContext('2d')!
+    x.imageSmoothingQuality = 'high'
+    x.drawImage(src, (w - sw * k) / 2, (h - sh * k) / 2, sw * k, sh * k)
+    return c
+  }
+  const step1 = shrink(img, img.width, img.height, 240, 427, true)
+  const tiny = shrink(step1, 240, 427, 36, 64, false)
+  // Luminosité moyenne (0 à 1) pour adapter le voile.
+  const data = tiny.getContext('2d')!.getImageData(0, 0, tiny.width, tiny.height).data
+  let lum = 0
+  for (let i = 0; i < data.length; i += 4) lum += (0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!) / 255
+  lum /= data.length / 4
+  const mid = shrink(tiny, 36, 64, 270, 480, false)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(mid, 0, 0, W, H)
+  const alpha = Math.min(0.9, 0.62 + 0.3 * lum)
+  const veil = ctx.createLinearGradient(0, 0, 0, H)
+  veil.addColorStop(0, `rgb(12 47 58 / ${alpha - 0.08})`)
+  veil.addColorStop(0.5, `rgb(7 28 35 / ${alpha})`)
+  veil.addColorStop(1, `rgb(5 20 26 / ${Math.min(0.95, alpha + 0.05)})`)
+  ctx.fillStyle = veil
+  ctx.fillRect(0, 0, W, H)
+}
+
+export async function loadBackground(file?: string | null) {
+  return file ? loadImage(recapPhotoUrl(file)) : null
+}
+
 const rad = (d: number) => (d * Math.PI) / 180
 export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2
@@ -278,6 +316,7 @@ function drawMap(ctx: CanvasRenderingContext2D, trip: TripDetail, shapes: Countr
 export interface RecapOptions {
   numbers: boolean
   names: boolean
+  background?: string | null
 }
 
 export async function renderTripRecap(trip: TripDetail, shapes: CountryCollection, options: RecapOptions = { numbers: false, names: false }): Promise<Blob> {
@@ -290,8 +329,9 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
 
   const stats = recapStats(trip)
   const cover: Photo | undefined = trip.photos.find((p) => p.id === trip.coverPhotoId) ?? trip.photos[0]
-  const [logo, coverImg, ...flags] = await Promise.all([
+  const [logo, bgImg, coverImg, ...flags] = await Promise.all([
     loadImage('/favicon.svg'),
+    loadBackground(options.background),
     cover ? loadImage(photoUrl(cover, 'large')) : Promise.resolve(null),
     ...stats.countries.slice(0, 8).map((c) => (flagUrl(c) ? loadImage(flagUrl(c)!) : Promise.resolve(null))),
   ])
@@ -315,9 +355,31 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
   bg.addColorStop(1, '#05141a')
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, W, H)
+  if (bgImg) paintBackground(ctx, bgImg)
 
   const HERO = 700
-  if (coverImg) {
+  if (coverImg && bgImg) {
+    // Sur un fond photo, la couverture se fond en transparence vers le bas.
+    const off = document.createElement('canvas')
+    off.width = W
+    off.height = HERO
+    const o = off.getContext('2d')!
+    const k = Math.max(W / coverImg.width, HERO / coverImg.height)
+    o.drawImage(coverImg, (W - coverImg.width * k) / 2, (HERO - coverImg.height * k) / 2, coverImg.width * k, coverImg.height * k)
+    const dim = o.createLinearGradient(0, 0, 0, HERO)
+    dim.addColorStop(0, 'rgb(7 28 35 / 0.55)')
+    dim.addColorStop(1, 'rgb(7 28 35 / 0.35)')
+    o.fillStyle = dim
+    o.fillRect(0, 0, W, HERO)
+    o.globalCompositeOperation = 'destination-in'
+    const mask = o.createLinearGradient(0, 0, 0, HERO)
+    mask.addColorStop(0, 'rgb(0 0 0 / 1)')
+    mask.addColorStop(0.5, 'rgb(0 0 0 / 1)')
+    mask.addColorStop(1, 'rgb(0 0 0 / 0)')
+    o.fillStyle = mask
+    o.fillRect(0, 0, W, HERO)
+    ctx.drawImage(off, 0, 0)
+  } else if (coverImg) {
     const k = Math.max(W / coverImg.width, HERO / coverImg.height)
     ctx.save()
     ctx.beginPath()
@@ -332,7 +394,7 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
     ctx.fillStyle = fade
     ctx.fillRect(0, 0, W, HERO)
     ctx.restore()
-  } else {
+  } else if (!bgImg) {
     drawStars(ctx, HERO + 200)
     const halo = ctx.createRadialGradient(W * 0.8, 120, 0, W * 0.8, 120, 700)
     halo.addColorStop(0, 'rgb(127 230 211 / 0.18)')
@@ -371,7 +433,7 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
   ctx.fillText(rangeLabel(trip.startDate, trip.endDate), 60, dateY)
 
   // Carte
-  const mapBox = { x: 40, y: Math.max(dateY + 40, 700), w: W - 80, h: 470 }
+  const mapBox = { x: 40, y: Math.max(dateY + 40, 700), w: W - 80, h: 400 }
   drawMap(ctx, trip, shapes, stats, mapBox, options)
 
   // Transports utilisés, en pastille sur la carte
