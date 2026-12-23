@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises'
 
 // Reçoit le .zip de l'export Polarsteps (corps brut de la requête) et lance l'import en tâche de fond.
 export default defineEventHandler(async (event) => {
+  if (!POLARSTEPS_IMPORT_ENABLED) throw createError({ statusCode: 410, statusMessage: 'L’import Polarsteps est désactivé.' })
   const userId = getCurrentUserId(event)
   if (isImportRunning(userId)) throw createError({ statusCode: 409, statusMessage: 'Un import est déjà en cours.' })
 

@@ -73,6 +73,8 @@ interface ImportState {
   videosIgnored: number
   message: string | null
 }
+// Import Polarsteps désactivé (audit de sécurité) : passer à true avec server/utils/importFlag.ts une fois corrigé.
+const importEnabled = false
 const imp = ref<ImportState | null>(null)
 const uploadPct = ref<number | null>(null)
 const importError = ref('')
@@ -104,7 +106,7 @@ function sendExport(e: Event) {
   xhr.onerror = () => { uploadPct.value = null; importError.value = 'L’envoi a échoué.' }
   xhr.send(file)
 }
-onMounted(pollImport)
+onMounted(() => { if (importEnabled) pollImport() })
 onBeforeUnmount(() => clearInterval(timer))
 
 async function logout() {
@@ -178,7 +180,7 @@ async function logout() {
       </form>
     </section>
 
-    <section>
+    <section v-if="importEnabled">
       <h2>Importer depuis Polarsteps</h2>
       <p class="hint">
         Dans Polarsteps, demande l’export de tes données (fichier <code>user_data.zip</code>), puis envoie-le ici. Voyages, étapes, textes et photos sont ajoutés à ton compte.
