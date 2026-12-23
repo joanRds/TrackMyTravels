@@ -5,6 +5,7 @@ declare module '#auth-utils' {
     email: string
     role: 'admin' | 'user'
     sessionVersion: number
+    locale: 'fr' | 'en' | null
   }
 }
 

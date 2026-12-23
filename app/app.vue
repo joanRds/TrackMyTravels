@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { fr } from '@nuxt/ui/locale'
+import { en, fr } from '@nuxt/ui/locale'
 import type { DropdownMenuItem } from '@nuxt/ui'
 
 const { loggedIn, user, clear } = useUserSession()
+const { t, locale, setLocale } = useI18n()
+const uiLocale = computed(() => (locale.value === 'en' ? en : fr))
+useHead(() => ({ htmlAttrs: { lang: locale.value } }))
+// La langue du compte prime sur celle du navigateur (par exemple sur un nouvel appareil).
+watch(() => user.value?.locale, (l) => { if (l && l !== locale.value) setLocale(l) }, { immediate: true })
 
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' })
@@ -13,31 +18,32 @@ async function logout() {
 const menu = computed<DropdownMenuItem[][]>(() => [
   [{ label: user.value?.name ?? '', type: 'label' }],
   [
-    { label: 'Mon compte', icon: 'i-lucide-user-round', to: '/account' },
-    ...(user.value?.role === 'admin' ? [{ label: 'Administration', icon: 'i-lucide-users', to: '/admin' }] : []),
+    { label: t('nav.account'), icon: 'i-lucide-user-round', to: '/account' },
+    ...(user.value?.role === 'admin' ? [{ label: t('nav.admin'), icon: 'i-lucide-users', to: '/admin' }] : []),
   ],
-  [{ label: 'Se déconnecter', icon: 'i-lucide-log-out', onSelect: logout }],
+  [{ label: t('nav.logout'), icon: 'i-lucide-log-out', onSelect: logout }],
 ])
 const initial = computed(() => (user.value?.name ?? '?').trim().charAt(0).toUpperCase())
 </script>
 
 <template>
-  <UApp :locale="fr" :toaster="{ position: 'bottom-right' }">
+  <UApp :locale="uiLocale" :toaster="{ position: 'bottom-right' }">
   <div class="shell">
     <header class="topbar">
-      <NuxtLink to="/" class="wordmark" aria-label="TrackMyTravels, accueil">
+      <NuxtLink to="/" class="wordmark" :aria-label="`TrackMyTravels, ${t('nav.home')}`">
         <img src="/favicon.svg" alt="" width="32" height="32" class="mark">
         <span class="long">TrackMy<em>Travels</em></span><span class="short" aria-hidden="true">TMT</span>
       </NuxtLink>
       <template v-if="loggedIn">
-        <nav aria-label="Navigation principale">
-          <NuxtLink to="/">Atlas</NuxtLink>
-          <NuxtLink to="/trips">Voyages</NuxtLink>
-          <NuxtLink to="/explorer">Explorer</NuxtLink>
-          <NuxtLink to="/stats">Stats</NuxtLink>
+        <nav :aria-label="t('nav.main')">
+          <NuxtLink to="/">{{ t('nav.atlas') }}</NuxtLink>
+          <NuxtLink to="/trips">{{ t('nav.trips') }}</NuxtLink>
+          <NuxtLink to="/explorer">{{ t('nav.explorer') }}</NuxtLink>
+          <NuxtLink to="/stats">{{ t('nav.stats') }}</NuxtLink>
         </nav>
+        <LanguageSwitcher class="switch" />
         <UDropdownMenu :items="menu" :content="{ align: 'end' }">
-          <button type="button" class="avatar" :aria-label="`Compte de ${user?.name}`">{{ initial }}</button>
+          <button type="button" class="avatar" :aria-label="t('nav.accountOf', { name: user?.name })">{{ initial }}</button>
         </UDropdownMenu>
       </template>
     </header>
@@ -76,8 +82,9 @@ const initial = computed(() => (user.value?.name ?? '?').trim().charAt(0).toUppe
 @media (max-width: 420px) { .long { display: none; } .short { display: inline; } }
 nav { display: flex; gap: 1.25rem; }
 @media (max-width: 480px) { .topbar { gap: 1rem; padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right)); } nav { gap: 0.9rem; } }
+.switch { margin-left: auto; }
+@media (max-width: 480px) { .switch { display: none; } .avatar { margin-left: auto; } }
 .avatar {
-  margin-left: auto;
   width: 2rem;
   height: 2rem;
   border-radius: 50%;

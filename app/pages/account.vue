@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import 'flag-icons/css/flag-icons.min.css'
-useHead({ title: 'Mon compte · TrackMyTravels' })
+const { t } = useI18n()
+useHead(() => ({ title: `${t('account.title')} · TrackMyTravels` }))
 const { user, fetch: refreshSession, clear } = useUserSession()
 const toast = useToast()
 
@@ -11,9 +12,9 @@ async function saveName() {
   try {
     await $fetch('/api/account', { method: 'PATCH', body: { name: name.value } })
     await refreshSession()
-    toast.add({ title: 'Nom enregistré', icon: 'i-lucide-check', color: 'success' })
+    toast.add({ title: t('account.name.saved'), icon: 'i-lucide-check', color: 'success' })
   } catch (e) {
-    toast.add({ title: apiError(e, 'Le nom n’a pas été enregistré'), icon: 'i-lucide-circle-alert', color: 'error' })
+    toast.add({ title: apiError(e, t('account.name.error')), icon: 'i-lucide-circle-alert', color: 'error' })
   } finally {
     savingName.value = false
   }
@@ -38,7 +39,7 @@ async function addBase(b: { name: string; countryCode: string | null; lat: numbe
     baseQuery.value = ''
     await refreshBases()
   } catch (e) {
-    toast.add({ title: apiError(e, 'La base n’a pas été ajoutée'), icon: 'i-lucide-circle-alert', color: 'error' })
+    toast.add({ title: apiError(e, t('account.bases.addError')), icon: 'i-lucide-circle-alert', color: 'error' })
   }
 }
 async function removeBase(b: Base) {
@@ -57,9 +58,9 @@ async function savePassword() {
     await refreshSession()
     pw.current = ''
     pw.password = ''
-    toast.add({ title: 'Mot de passe changé', description: 'Tes autres appareils ont été déconnectés.', icon: 'i-lucide-check', color: 'success' })
+    toast.add({ title: t('account.password.changed'), description: t('account.password.changedText'), icon: 'i-lucide-check', color: 'success' })
   } catch (e) {
-    pwError.value = apiError(e, 'Le mot de passe n’a pas été changé')
+    pwError.value = apiError(e, t('account.password.error'))
   } finally {
     savingPw.value = false
   }
@@ -118,35 +119,38 @@ async function logout() {
 
 <template>
   <main class="page">
-    <h1>Mon compte</h1>
-    <p class="who">Connecté avec {{ user?.email }}<template v-if="user?.role === 'admin'">, administrateur</template>.</p>
+    <h1>{{ t('account.title') }}</h1>
+    <p class="who">{{ t(user?.role === 'admin' ? 'account.signedInAsAdmin' : 'account.signedInAs', { email: user?.email }) }}</p>
 
     <section>
-      <h2>Nom affiché</h2>
+      <h2>{{ t('account.name.heading') }}</h2>
       <form class="form" @submit.prevent="saveName">
-        <UFormField label="Prénom ou pseudo" required>
+        <UFormField :label="t('common.nameLabel')" required>
           <UInput v-model="name" maxlength="80" required class="w-full" />
         </UFormField>
-        <div><UButton type="submit" :loading="savingName" label="Enregistrer le nom" /></div>
+        <div><UButton type="submit" :loading="savingName" :label="t('account.name.button')" /></div>
       </form>
     </section>
 
     <section>
-      <h2>Mes bases</h2>
-      <p class="hint">
-        Les lieux d’où tu pars et où tu reviens (ton aéroport de départ, ta ville). Ils ne comptent pas dans le « pays le plus visité » ni dans le record du voyage
-        avec le plus de pays. Leur pays reste visité sur l’atlas et dans ta liste, et les kilomètres parcourus ne changent pas.
-      </p>
+      <h2>{{ t('account.language.heading') }}</h2>
+      <p class="hint">{{ t('account.language.hint') }}</p>
+      <LanguageSwitcher />
+    </section>
+
+    <section>
+      <h2>{{ t('account.bases.heading') }}</h2>
+      <p class="hint">{{ t('account.bases.hint') }}</p>
       <ul v-if="baseData.bases.length" class="bases">
         <li v-for="b in baseData.bases" :key="b.id">
           <span v-if="b.countryCode" :class="`fi fi-${b.countryCode.toLowerCase()}`" class="flag" aria-hidden="true" />
           <span class="grow">{{ b.name }}</span>
-          <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="`Retirer la base ${b.name}`" @click="removeBase(b)" />
+          <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="t('account.bases.remove', { name: b.name })" @click="removeBase(b)" />
         </li>
       </ul>
-      <p v-else class="hint">Aucune base pour l’instant.</p>
+      <p v-else class="hint">{{ t('account.bases.none') }}</p>
       <div v-if="baseData.suggestions.length" class="suggest">
-        <p class="hint">Souvent en première ou dernière étape de tes voyages :</p>
+        <p class="hint">{{ t('account.bases.suggested') }}</p>
         <div class="chips">
           <UButton
             v-for="s in baseData.suggestions"
@@ -155,28 +159,28 @@ async function logout() {
             variant="outline"
             size="sm"
             icon="i-lucide-plus"
-            :label="`${s.name} (${s.count} voyages)`"
+            :label="t('account.bases.suggestedItem', { name: s.name, count: s.count }, s.count)"
             @click="addBase(s)"
           />
         </div>
       </div>
-      <UFormField label="Ajouter une base">
+      <UFormField :label="t('account.bases.add')">
         <PlaceSearch v-model="baseQuery" :countries="countryList" @choose="addBase({ name: $event.name, countryCode: $event.countryCode, lat: $event.lat, lng: $event.lng })" />
       </UFormField>
     </section>
 
     <section>
-      <h2>Mot de passe</h2>
+      <h2>{{ t('account.password.heading') }}</h2>
       <form class="form" @submit.prevent="savePassword">
         <input type="email" :value="user?.email" autocomplete="username" hidden readonly>
-        <UFormField label="Mot de passe actuel" required>
+        <UFormField :label="t('account.password.current')" required>
           <PasswordInput v-model="pw.current" autocomplete="current-password" />
         </UFormField>
-        <UFormField label="Nouveau mot de passe" hint="10 caractères minimum" required>
+        <UFormField :label="t('account.password.new')" :hint="t('common.passwordHint')" required>
           <PasswordInput v-model="pw.password" autocomplete="new-password" />
         </UFormField>
         <UAlert v-if="pwError" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="pwError" />
-        <div><UButton type="submit" :loading="savingPw" label="Changer le mot de passe" /></div>
+        <div><UButton type="submit" :loading="savingPw" :label="t('account.password.button')" /></div>
       </form>
     </section>
 
@@ -204,7 +208,7 @@ async function logout() {
     </section>
 
     <section>
-      <UButton color="neutral" variant="outline" icon="i-lucide-log-out" label="Se déconnecter" @click="logout" />
+      <UButton color="neutral" variant="outline" icon="i-lucide-log-out" :label="t('nav.logout')" @click="logout" />
     </section>
   </main>
 </template>

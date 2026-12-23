@@ -1,0 +1,89 @@
+{
+  "common": {
+    "appName": "TrackMyTravels",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "nameLabel": "Prénom ou pseudo",
+    "passwordHint": "10 caractères minimum",
+    "language": "Langue",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "genericError": "Ça n’a pas marché. Vérifie ta connexion et réessaie."
+  },
+  "nav": {
+    "home": "accueil",
+    "main": "Navigation principale",
+    "atlas": "Atlas",
+    "trips": "Voyages",
+    "explorer": "Explorer",
+    "stats": "Stats",
+    "account": "Mon compte",
+    "accountOf": "Compte de {name}",
+    "admin": "Administration",
+    "logout": "Se déconnecter"
+  },
+  "auth": {
+    "login": {
+      "title": "Connexion",
+      "button": "Se connecter",
+      "forgot": "Mot de passe oublié ? Demande un lien de réinitialisation à l’administrateur de l’app.",
+      "demoTitle": "Version de démonstration",
+      "demoText": "Connecte-toi avec {email}, mot de passe {password}.",
+      "demoFill": "Remplir pour moi"
+    },
+    "signup": {
+      "title": "Crée ton compte",
+      "lead": "On t’a invité sur TrackMyTravels. Choisis ton e-mail et ton mot de passe.",
+      "invalidTitle": "Ce lien d’invitation n’est plus valable",
+      "invalidText": "Il a peut-être déjà servi ou expiré. Demande un nouveau lien à la personne qui t’a invité.",
+      "button": "Créer mon compte"
+    },
+    "welcome": {
+      "title": "Bienvenue",
+      "lead": "Crée ton compte administrateur. Les voyages déjà saisis y seront rattachés, et tu pourras ensuite inviter d’autres personnes.",
+      "button": "Créer mon compte"
+    },
+    "reset": {
+      "title": "Nouveau mot de passe",
+      "lead": "Pour le compte {email}. Tes autres appareils seront déconnectés.",
+      "invalidTitle": "Ce lien n’est plus valable",
+      "invalidText": "Il a peut-être déjà servi ou expiré (il dure 24 heures). Demande un nouveau lien à l’administrateur.",
+      "newPassword": "Nouveau mot de passe",
+      "button": "Enregistrer le mot de passe"
+    }
+  },
+  "account": {
+    "title": "Mon compte",
+    "signedInAs": "Connecté avec {email}.",
+    "signedInAsAdmin": "Connecté avec {email}, administrateur.",
+    "name": {
+      "heading": "Nom affiché",
+      "button": "Enregistrer le nom",
+      "saved": "Nom enregistré",
+      "error": "Le nom n’a pas été enregistré"
+    },
+    "language": {
+      "heading": "Langue",
+      "hint": "La langue de l’interface. Elle est retenue sur tous tes appareils."
+    },
+    "bases": {
+      "heading": "Mes bases",
+      "hint": "Les lieux d’où tu pars et où tu reviens (ton aéroport de départ, ta ville). Ils ne comptent pas dans le « pays le plus visité » ni dans le record du voyage avec le plus de pays. Leur pays reste visité sur l’atlas et dans ta liste, et les kilomètres parcourus ne changent pas.",
+      "none": "Aucune base pour l’instant.",
+      "suggested": "Souvent en première ou dernière étape de tes voyages :",
+      "suggestedItem": "{name} ({count} voyage) | {name} ({count} voyages)",
+      "add": "Ajouter une base",
+      "addError": "La base n’a pas été ajoutée",
+      "remove": "Retirer la base {name}"
+    },
+    "password": {
+      "heading": "Mot de passe",
+      "current": "Mot de passe actuel",
+      "new": "Nouveau mot de passe",
+      "button": "Changer le mot de passe",
+      "changed": "Mot de passe changé",
+      "changedText": "Tes autres appareils ont été déconnectés.",
+      "error": "Le mot de passe n’a pas été changé"
+    }
+  }
+}

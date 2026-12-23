@@ -1,0 +1,89 @@
+{
+  "common": {
+    "appName": "TrackMyTravels",
+    "email": "Email",
+    "password": "Password",
+    "nameLabel": "First name or nickname",
+    "passwordHint": "At least 10 characters",
+    "language": "Language",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "genericError": "That didn’t work. Check your connection and try again."
+  },
+  "nav": {
+    "home": "home",
+    "main": "Main navigation",
+    "atlas": "Atlas",
+    "trips": "Trips",
+    "explorer": "Explore",
+    "stats": "Stats",
+    "account": "My account",
+    "accountOf": "{name}’s account",
+    "admin": "Administration",
+    "logout": "Log out"
+  },
+  "auth": {
+    "login": {
+      "title": "Log in",
+      "button": "Log in",
+      "forgot": "Forgot your password? Ask the app administrator for a reset link.",
+      "demoTitle": "Demo version",
+      "demoText": "Log in with {email}, password {password}.",
+      "demoFill": "Fill it in for me"
+    },
+    "signup": {
+      "title": "Create your account",
+      "lead": "You’ve been invited to TrackMyTravels. Choose your email and a password.",
+      "invalidTitle": "This invitation link is no longer valid",
+      "invalidText": "It may have already been used or expired. Ask the person who invited you for a new link.",
+      "button": "Create my account"
+    },
+    "welcome": {
+      "title": "Welcome",
+      "lead": "Create your administrator account. Trips already entered will be attached to it, and you can then invite other people.",
+      "button": "Create my account"
+    },
+    "reset": {
+      "title": "New password",
+      "lead": "For the account {email}. Your other devices will be logged out.",
+      "invalidTitle": "This link is no longer valid",
+      "invalidText": "It may have already been used or expired (it lasts 24 hours). Ask the administrator for a new link.",
+      "newPassword": "New password",
+      "button": "Save password"
+    }
+  },
+  "account": {
+    "title": "My account",
+    "signedInAs": "Logged in as {email}.",
+    "signedInAsAdmin": "Logged in as {email}, administrator.",
+    "name": {
+      "heading": "Display name",
+      "button": "Save name",
+      "saved": "Name saved",
+      "error": "The name wasn’t saved"
+    },
+    "language": {
+      "heading": "Language",
+      "hint": "The interface language. It is remembered on all your devices."
+    },
+    "bases": {
+      "heading": "My bases",
+      "hint": "The places you leave from and come back to (your departure airport, your city). They don’t count towards the “most visited country” or the record for the trip with the most countries. Their country still counts as visited on the atlas and in your list, and the distance travelled doesn’t change.",
+      "none": "No bases yet.",
+      "suggested": "Often the first or last step of your trips:",
+      "suggestedItem": "{name} ({count} trip) | {name} ({count} trips)",
+      "add": "Add a base",
+      "addError": "The base wasn’t added",
+      "remove": "Remove the base {name}"
+    },
+    "password": {
+      "heading": "Password",
+      "current": "Current password",
+      "new": "New password",
+      "button": "Change password",
+      "changed": "Password changed",
+      "changedText": "Your other devices have been logged out.",
+      "error": "The password wasn’t changed"
+    }
+  }
+}

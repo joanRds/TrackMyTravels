@@ -1,6 +1,7 @@
 // Envoi d'un formulaire d'authentification puis ouverture de la session côté client.
 export function useAuthForm() {
   const { fetch: refreshSession } = useUserSession()
+  const { t } = useI18n()
   const pending = ref(false)
   const error = ref('')
 
@@ -13,7 +14,7 @@ export function useAuthForm() {
       // Seulement un chemin interne, pour ne pas servir de redirection vers un autre site.
       await navigateTo(/^\/(?![/\\])/.test(next) ? next : '/')
     } catch (e) {
-      error.value = apiError(e, 'Ça n’a pas marché. Vérifie ta connexion et réessaie.')
+      error.value = apiError(e, t('common.genericError'))
     } finally {
       pending.value = false
     }

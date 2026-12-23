@@ -29,6 +29,8 @@ export const users = pgTable('users', {
   role: roleEnum('role').notNull().default('user'),
   // Incrémenté à chaque changement de mot de passe : les sessions ouvertes avant sont refusées.
   sessionVersion: integer('session_version').notNull().default(1),
+  // Langue de l'interface choisie (fr ou en) ; null tant qu'elle n'a pas été choisie.
+  locale: text('locale'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 

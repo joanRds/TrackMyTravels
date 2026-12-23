@@ -2,7 +2,17 @@
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   devtools: { enabled: true },
-  modules: ['@nuxt/ui', 'nuxt-auth-utils'],
+  modules: ['@nuxt/ui', 'nuxt-auth-utils', '@nuxtjs/i18n'],
+  // Français et anglais, sans préfixe dans les adresses : la langue vient du compte, du cookie, puis du navigateur.
+  i18n: {
+    strategy: 'no_prefix',
+    defaultLocale: 'fr',
+    locales: [
+      { code: 'fr', language: 'fr-FR', name: 'Français', file: 'fr.json' },
+      { code: 'en', language: 'en-GB', name: 'English', file: 'en.json' },
+    ],
+    detectBrowserLanguage: { useCookie: true, cookieKey: 'tmt-locale', cookieSecure: true, fallbackLocale: 'fr', redirectOn: 'root' },
+  },
   // Polices et icônes embarquées : l'app ne dépend d'aucun service externe (utile sur le Pi).
   ui: { fonts: false },
   icon: { serverBundle: { collections: ['lucide'] }, clientBundle: { scan: true } },

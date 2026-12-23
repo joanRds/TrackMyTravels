@@ -37,11 +37,11 @@ export async function findUnclaimedUser() {
   return row
 }
 
-export type SessionUser = Pick<typeof schema.users.$inferSelect, 'id' | 'name' | 'email' | 'role' | 'sessionVersion'>
+export type SessionUser = Pick<typeof schema.users.$inferSelect, 'id' | 'name' | 'email' | 'role' | 'sessionVersion' | 'locale'>
 
 export async function startSession(event: H3Event, u: SessionUser) {
   await replaceUserSession(event, {
-    user: { id: u.id, name: u.name, email: u.email!, role: u.role, sessionVersion: u.sessionVersion },
+    user: { id: u.id, name: u.name, email: u.email!, role: u.role, sessionVersion: u.sessionVersion, locale: u.locale === 'fr' || u.locale === 'en' ? u.locale : null },
     loggedInAt: Date.now(),
   })
 }
