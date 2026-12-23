@@ -559,10 +559,10 @@ async function setCover(photoId: string) {
         @select="selectStep"
         @open-photo="openPhoto"
       />
-      <div class="map-options lg-glass" role="group" :aria-label="t('trip.mapDisplay')">
+      <MapOptionsTab storage-key="trip" :label="t('trip.mapDisplay')">
         <USwitch v-model="labels.numbers" :label="t('trip.numbers')" size="sm" />
         <USwitch v-model="labels.names" :label="t('trip.names')" size="sm" />
-      </div>
+      </MapOptionsTab>
       <p v-if="stepEditor !== null" class="pick-hint">{{ t('trip.pickHint') }}</p>
     </div>
     <PhotoViewer
@@ -704,20 +704,6 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
 .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.4rem; }
 .grid .thumb { width: 100%; aspect-ratio: 1; }
 
-.map-options {
-  position: absolute;
-  right: 0.75rem;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.6rem;
-  padding: 0.7rem 0.9rem;
-  border-radius: 1.1rem;
-  font-size: var(--step--1);
-}
 .pick-hint {
   position: absolute;
   top: 1rem;
@@ -736,13 +722,6 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
 .missing p { color: var(--mist); }
 
 @media (max-width: 860px) {
-  /* Sur mobile, la barre reste en bas à gauche (zoom en bas à droite) */
-  .map-options {
-    right: auto; top: auto; transform: none;
-    left: 0.75rem; bottom: 0.75rem;
-    flex-direction: row; flex-wrap: wrap; align-items: center;
-    gap: 0.4rem 1rem; padding: 0.45rem 0.8rem; border-radius: 999px;
-  }
   .trip { display: flex; flex-direction: column-reverse; height: auto; }
   /* La carte reste collée en haut pendant qu'on fait défiler l'itinéraire.
      Sur iPhone, la barre d'état est transparente : le bloc de la carte remonte

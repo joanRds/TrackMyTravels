@@ -163,10 +163,10 @@ watch(picked, (code) => {
         <UButton size="xs" color="neutral" variant="outline" :label="t('atlas.list')" icon="i-lucide-list" @click="legsOpen = true" />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-x" :aria-label="t('atlas.removeFilter')" @click="clearTransport" />
       </div>
-      <div v-else-if="routes.length" class="map-options lg-glass">
+      <MapOptionsTab v-else-if="routes.length" storage-key="atlas" :label="t('atlas.mapDisplay')">
         <USwitch v-model="showRoutes" :label="t('atlas.showRoutes')" size="sm" />
         <USwitch v-if="showRoutes" v-model="showDetail" :label="t('atlas.showDetail')" size="sm" />
-      </div>
+      </MapOptionsTab>
     </div>
 
     <aside class="panel">
@@ -282,20 +282,6 @@ watch(picked, (code) => {
   height: calc(100dvh - 3.4rem);
 }
 
-.map-options {
-  position: absolute;
-  right: 0.75rem;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.6rem;
-  padding: 0.7rem 0.9rem;
-  border-radius: 1.1rem;
-  font-size: var(--step--1);
-}
 .map-stage {
   position: relative;
   grid-column: 2;
@@ -369,13 +355,6 @@ h1 {
 .country[aria-pressed='true'] { border-color: var(--glow); color: var(--glow); }
 
 @media (max-width: 760px) {
-  /* Sur mobile, la barre reste en bas à gauche (zoom en bas à droite) */
-  .map-options {
-    right: auto; top: auto; transform: none;
-    left: 0.75rem; bottom: 0.75rem;
-    flex-direction: row; flex-wrap: wrap; align-items: center;
-    gap: 0.4rem 1rem; padding: 0.45rem 0.8rem; border-radius: 999px;
-  }
   .atlas { display: flex; flex-direction: column; height: auto; }
   .map-stage { height: 58svh; flex: none; }
   .panel { overflow: visible; }

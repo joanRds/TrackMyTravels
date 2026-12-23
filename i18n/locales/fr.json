@@ -1,4 +1,5 @@
 {
+  "mapOptions": { "open": "Afficher les options de la carte", "close": "Masquer les options de la carte" },
   "common": {
     "appName": "TrackMyTravels",
     "email": "E-mail",
@@ -142,6 +143,7 @@
   "atlas": {
     "title": "Mon atlas",
     "mapLabel": "Carte du monde des pays visités",
+    "mapDisplay": "Affichage de la carte",
     "openTrip": "Ouvrir le voyage",
     "none": "Aucun pays visité pour l’instant. Clique sur un pays de la carte pour le marquer.",
     "visited": "Tu as visité {countries} sur {continents}.",
