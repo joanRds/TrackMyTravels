@@ -59,10 +59,10 @@ function drawYearMap(ctx: CanvasRenderingContext2D, data: YearRecapData, shapes:
 
   const visited = new Set(data.countries)
   for (const shift of [-360, 0, 360]) {
-    const proj = (lng: number, lat: number): [number, number] => project(lng + shift, lat)
+    const proj = (lng: number, lat: number): [number, number] => [box.x + box.w / 2 + (lng + shift - cx) * scale, box.y + box.h / 2 - (mercY(lat) - cy) * scale]
     for (const pass of [false, true]) {
       ctx.beginPath()
-      for (const f of shapes.features) if (visited.has(f.properties.code) === pass) pathGeometry(ctx, f.geometry, proj)
+      for (const f of shapes.features) if (visited.has(f.properties.code) === pass) pathGeometry(ctx, f.geometry, proj, unwrap)
       ctx.fillStyle = pass ? 'rgb(232 210 162 / 0.92)' : C.shoal
       ctx.fill('evenodd')
       ctx.strokeStyle = pass ? 'rgb(7 28 35 / 0.55)' : 'rgb(7 28 35 / 0.7)'

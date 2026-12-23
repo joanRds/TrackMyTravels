@@ -149,13 +149,18 @@ export function recapStats(trip: TripDetail): RecapStats {
   }
 }
 
-export function pathGeometry(ctx: CanvasRenderingContext2D, g: Geometry, project: (lng: number, lat: number) => [number, number]) {
+// `norm` ramène la première longitude de chaque contour près du centre de la carte ; les suivantes sont
+// dépliées pour rester continues, sinon un contour qui franchit l'antiméridien (Russie, Fidji…) trace une ligne droite en travers.
+export function pathGeometry(ctx: CanvasRenderingContext2D, g: Geometry, project: (lng: number, lat: number) => [number, number], norm?: (lng: number) => number) {
   const rings: number[][][] = []
   if (g.type === 'Polygon') rings.push(...g.coordinates)
   else if (g.type === 'MultiPolygon') for (const p of g.coordinates) rings.push(...p)
   for (const ring of rings) {
+    let prev: number | null = null
     ring.forEach(([lng, lat], i) => {
-      const [x, y] = project(lng!, lat!)
+      const l: number = prev == null ? (norm ? norm(lng!) : lng!) : lng! + 360 * Math.round((prev - lng!) / 360)
+      prev = l
+      const [x, y] = project(l, lat!)
       if (i === 0) ctx.moveTo(x, y)
       else ctx.lineTo(x, y)
     })
@@ -219,11 +224,11 @@ function drawMap(ctx: CanvasRenderingContext2D, trip: TripDetail, shapes: Countr
   // Pays : ceux du voyage en sable, les autres en bleu discret (dessinés aussi décalés de ±360° pour les voyages à cheval sur l'antiméridien).
   const visited = new Set(stats.countries)
   for (const shift of [-360, 0, 360]) {
-    const proj = (lng: number, lat: number): [number, number] => project(lng + shift, lat)
+    const proj = (lng: number, lat: number): [number, number] => [box.x + box.w / 2 + (lng + shift - cx) * scale, box.y + box.h / 2 - (mercY(lat) - cy) * scale]
     for (const pass of [false, true]) {
       ctx.beginPath()
       for (const f of shapes.features) {
-        if (visited.has(f.properties.code) === pass) pathGeometry(ctx, f.geometry, proj)
+        if (visited.has(f.properties.code) === pass) pathGeometry(ctx, f.geometry, proj, unwrap)
       }
       ctx.fillStyle = pass ? 'rgb(232 210 162 / 0.92)' : C.shoal
       ctx.fill('evenodd')
