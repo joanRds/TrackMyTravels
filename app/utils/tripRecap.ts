@@ -68,16 +68,15 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxL
   return { lines: [text.length > 40 ? `${text.slice(0, 38)}…` : text], size: min }
 }
 
-const numFmt = new Intl.NumberFormat('fr-FR')
-const dayFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-const dayMonthFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const dayFmt = () => dateFmt({ day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const dayMonthFmt = () => dateFmt({ day: 'numeric', month: 'long', timeZone: 'UTC' })
 
 function rangeLabel(start: string | null, end: string | null) {
-  if (!start || !end) return start ? `Dès le ${dayFmt.format(new Date(`${start}T00:00:00Z`))}` : ''
+  if (!start || !end) return start ? tr('recap.since', { date: dayFmt().format(new Date(`${start}T00:00:00Z`)) }) : ''
   const s = new Date(`${start}T00:00:00Z`)
   const e = new Date(`${end}T00:00:00Z`)
-  if (start === end) return dayFmt.format(s)
-  return s.getUTCFullYear() === e.getUTCFullYear() ? `${dayMonthFmt.format(s)} – ${dayFmt.format(e)}` : `${dayFmt.format(s)} – ${dayFmt.format(e)}`
+  if (start === end) return dayFmt().format(s)
+  return s.getUTCFullYear() === e.getUTCFullYear() ? `${dayMonthFmt().format(s)} – ${dayFmt().format(e)}` : `${dayFmt().format(s)} – ${dayFmt().format(e)}`
 }
 
 export interface RecapStats {
@@ -392,22 +391,22 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
   if (stats.km > 0) {
     ctx.font = '800 176px "Bricolage Grotesque Variable", system-ui, sans-serif'
     ctx.fillStyle = C.sand
-    ctx.fillText(numFmt.format(stats.km).replace(/\u202f/g, ' '), 56, kmY)
-    const kw = ctx.measureText(numFmt.format(stats.km).replace(/\u202f/g, ' ')).width
+    ctx.fillText(numFmt().format(stats.km).replace(/[\u202f\u00a0]/g, ' '), 56, kmY)
+    const kw = ctx.measureText(numFmt().format(stats.km).replace(/[\u202f\u00a0]/g, ' ')).width
     ctx.font = '700 52px "Atkinson Hyperlegible", system-ui, sans-serif'
     ctx.fillStyle = C.glow
     ctx.fillText('km', 56 + kw + 22, kmY)
     ctx.font = '400 32px "Atkinson Hyperlegible", system-ui, sans-serif'
     ctx.fillStyle = C.mist
     const laps = stats.km / 40075
-    ctx.fillText(laps >= 0.1 ? `parcourus, soit ${laps.toFixed(laps >= 1 ? 1 : 2).replace('.', ',')} fois le tour de la Terre` : 'parcourus', 56, kmY + 52)
+    ctx.fillText(laps >= 0.1 ? tr('recap.lapsLine', { n: numFmt({ maximumFractionDigits: laps >= 1 ? 1 : 2 }).format(laps) }) : tr('recap.kmLine'), 56, kmY + 52)
   }
 
   // Trois ou quatre chiffres
   const cells: { value: string; label: string }[] = []
-  if (stats.days) cells.push({ value: String(stats.days), label: stats.days > 1 ? 'jours' : 'jour' })
-  cells.push({ value: String(stats.countries.length), label: stats.countries.length > 1 ? 'pays' : 'pays' })
-  cells.push({ value: String(stats.steps), label: stats.steps > 1 ? 'étapes' : 'étape' })
+  if (stats.days) cells.push({ value: String(stats.days), label: tr('recap.days', undefined, stats.days) })
+  cells.push({ value: String(stats.countries.length), label: tr('recap.countries', undefined, stats.countries.length) })
+  cells.push({ value: String(stats.steps), label: tr('recap.steps', undefined, stats.steps) })
   const cw = (W - 120) / cells.length
   const rowY = kmY + 190
   cells.forEach((c, i) => {
@@ -451,4 +450,4 @@ export async function renderTripRecap(trip: TripDetail, shapes: CountryCollectio
 }
 
 export const recapFileName = (title: string) =>
-  `${title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'voyage'}-recap.png`
+  `${title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || tr('trip.defaultTitle').toLowerCase()}-recap.png`

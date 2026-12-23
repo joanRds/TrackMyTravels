@@ -1,4 +1,4 @@
-// Génère public/countries-info.json : les fiches de l'onglet Explorer (noms, capitale, langues, monnaies, population…).
+// Génère public/countries-info.json (français) et public/countries-info.en.json (anglais) : les fiches de l'onglet Explorer (noms, capitale, langues, monnaies, population…).
 //   node scripts/build-countries.mjs
 // Sources : mledoze/countries (données ouvertes dont REST Countries est issu, ODbL) pour les fiches,
 // Natural Earth (domaine public) pour la population (estimation). Les contours viennent de public/countries.geojson.
@@ -12,7 +12,7 @@ const [src, ne] = await Promise.all([
 ])
 const shapes = JSON.parse(readFileSync('public/countries.geojson', 'utf8'))
 const inApp = new Set(shapes.features.map((f) => f.properties.code))
-const handFacts = JSON.parse(readFileSync('scripts/country-facts.json', 'utf8'))
+const handFactsAll = { fr: JSON.parse(readFileSync('scripts/country-facts.json', 'utf8')), en: JSON.parse(readFileSync('scripts/country-facts.en.json', 'utf8')) }
 
 const pop = new Map()
 for (const f of ne.features) {
@@ -64,63 +64,79 @@ const subFr = {
   Antarctic: 'Antarctique',
 }
 
-const langNames = new Intl.DisplayNames(['fr'], { type: 'language' })
-const curNames = new Intl.DisplayNames(['fr'], { type: 'currency' })
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
-const lang = (iso3, fallback) => {
-  try { const n = langNames.of(iso3); if (n && n !== iso3) return cap(n) } catch {}
-  return fallback
-}
-
 const popFix = { AU: 25400000, TW: 23600000 }
 const rows = src.filter((c) => inApp.has(c.cca2))
 const cca3to2 = new Map(src.map((c) => [c.cca3, c.cca2]))
-const out = {}
-for (const c of rows) {
-  const code = c.cca2
-  const fra = c.translations.fra
-  out[code] = {
-    name: fra.common,
-    official: fra.official,
-    capital: capitalFr[code] ?? (c.capital?.[0] ? c.capital[0] : null),
-    languages: Object.entries(c.languages ?? {}).map(([k, v]) => lang(k, v)),
-    currencies: Object.entries(c.currencies ?? {}).map(([k, v]) => ({ code: k, name: (() => { try { return cap(curNames.of(k)) } catch { return v.name } })(), symbol: v.symbol ?? null })),
-    population: pop.get(code) ?? popFix[code] ?? null,
-    area: c.area || null,
-    region: regionFr[c.region] ?? c.region,
-    subregion: subFr[c.subregion] ?? c.subregion ?? null,
-    landlocked: !!c.landlocked,
-    borders: (c.borders ?? []).map((b) => cca3to2.get(b)).filter((b) => inApp.has(b)),
-    demonym: c.demonyms?.fra?.m || null,
-    phone: c.idd?.root ? c.idd.root + (c.idd.suffixes?.length === 1 ? c.idd.suffixes[0] : '') : null,
-    tld: c.tld?.[0] ?? null,
-    independent: !!c.independent,
-    facts: [],
+const capitalEn = { ZA: 'Pretoria, Cape Town and Bloemfontein', SZ: 'Mbabane and Lobamba', VA: 'Vatican City', KI: 'South Tarawa', MO: 'Macau' }
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
+
+function build(loc) {
+  const fr = loc === 'fr'
+  const langNames = new Intl.DisplayNames([loc], { type: 'language' })
+  const curNames = new Intl.DisplayNames([loc], { type: 'currency' })
+  const lang = (iso3, fallback) => {
+    try { const n = langNames.of(iso3); if (n && n !== iso3) return cap(n) } catch {}
+    return fallback
   }
+  const handFacts = handFactsAll[loc]
+  const out = {}
+  for (const c of rows) {
+    const code = c.cca2
+    const tr = fr ? c.translations.fra : c.name
+    out[code] = {
+      name: tr.common,
+      official: tr.official,
+      capital: fr ? (capitalFr[code] ?? (c.capital?.[0] ? c.capital[0] : null)) : (capitalEn[code] ?? c.capital?.[0] ?? null),
+      languages: Object.entries(c.languages ?? {}).map(([k, v]) => lang(k, v)),
+      currencies: Object.entries(c.currencies ?? {}).map(([k, v]) => ({ code: k, name: (() => { try { return cap(curNames.of(k)) } catch { return v.name } })(), symbol: v.symbol ?? null })),
+      population: pop.get(code) ?? popFix[code] ?? null,
+      area: c.area || null,
+      region: fr ? (regionFr[c.region] ?? c.region) : c.region,
+      subregion: fr ? (subFr[c.subregion] ?? c.subregion ?? null) : (c.subregion ?? null),
+      landlocked: !!c.landlocked,
+      borders: (c.borders ?? []).map((b) => cca3to2.get(b)).filter((b) => inApp.has(b)),
+      demonym: (fr ? c.demonyms?.fra?.m : c.demonyms?.eng?.m) || null,
+      phone: c.idd?.root ? c.idd.root + (c.idd.suffixes?.length === 1 ? c.idd.suffixes[0] : '') : null,
+      tld: c.tld?.[0] ?? null,
+      independent: !!c.independent,
+      facts: [],
+    }
+  }
+
+  // Anecdotes : celles écrites à la main d'abord, puis quelques-unes calculées à partir des données.
+  const rank = (key, filter = () => true) => {
+    const list = Object.entries(out).filter(([, v]) => v[key] && v.independent && filter(v)).sort(([, a], [, b]) => b[key] - a[key])
+    return new Map(list.map(([k], i) => [k, i + 1]))
+  }
+  const areaRank = rank('area')
+  const popRank = rank('population')
+  const nf = new Intl.NumberFormat(fr ? 'fr-FR' : 'en-GB')
+  const ord = (n) => (fr ? `${n}ᵉ` : `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th')}`)
+  for (const [code, v] of Object.entries(out)) {
+    const facts = [...(handFacts[code] ?? [])]
+    if (v.independent) {
+      const a = areaRank.get(code), p = popRank.get(code)
+      if (a && a <= 10) {
+        facts.push(fr ? `C’est le ${a === 1 ? 'plus grand pays' : `${ord(a)} plus grand pays`} du monde par sa superficie (${nf.format(v.area)} km²).`
+          : `It is the ${a === 1 ? 'largest country' : `${ord(a)} largest country`} in the world by area (${nf.format(v.area)} km²).`)
+      } else if (a && a > areaRank.size - 10) {
+        facts.push(fr ? `Avec ${nf.format(v.area)} km², c’est l’un des 10 plus petits pays du monde.` : `At ${nf.format(v.area)} km², it is one of the 10 smallest countries in the world.`)
+      }
+      if (p && p <= 10) {
+        facts.push(fr ? `C’est le ${p === 1 ? 'pays le plus peuplé' : `${ord(p)} pays le plus peuplé`} du monde.` : `It is the ${p === 1 ? 'most populous country' : `${ord(p)} most populous country`} in the world.`)
+      }
+    }
+    if (v.landlocked && v.independent) facts.push(fr ? 'Ce pays n’a aucun accès direct à la mer.' : 'This country has no direct access to the sea.')
+    if (v.borders.length >= 8) facts.push(fr ? `Il partage une frontière terrestre avec ${v.borders.length} pays.` : `It shares a land border with ${v.borders.length} countries.`)
+    if (v.languages.length >= 4) facts.push(fr ? `On y parle ${v.languages.length} langues officielles.` : `It has ${v.languages.length} official languages.`)
+    v.facts = facts
+  }
+  return out
 }
 
-// Anecdotes : celles écrites à la main d'abord, puis quelques-unes calculées à partir des données.
-const rank = (key, filter = () => true) => {
-  const list = Object.entries(out).filter(([, v]) => v[key] && v.independent && filter(v)).sort(([, a], [, b]) => b[key] - a[key])
-  return new Map(list.map(([k], i) => [k, i + 1]))
+for (const loc of ['fr', 'en']) {
+  const out = build(loc)
+  writeFileSync(loc === 'fr' ? 'public/countries-info.json' : 'public/countries-info.en.json', JSON.stringify(out))
+  const miss = Object.entries(out).filter(([, v]) => !v.population || !v.capital).map(([k, v]) => `${k}(${v.population ? '' : 'pop '}${v.capital ? '' : 'cap'})`)
+  console.log(loc, Object.keys(out).length, 'pays ; manques :', miss.join(' '))
 }
-const areaRank = rank('area')
-const popRank = rank('population')
-const nf = new Intl.NumberFormat('fr-FR')
-for (const [code, v] of Object.entries(out)) {
-  const facts = [...(handFacts[code] ?? [])]
-  if (v.independent) {
-    const a = areaRank.get(code), p = popRank.get(code)
-    if (a && a <= 10) facts.push(`C’est le ${a === 1 ? 'plus grand pays' : `${a}ᵉ plus grand pays`} du monde par sa superficie (${nf.format(v.area)} km²).`)
-    else if (a && a > areaRank.size - 10) facts.push(`Avec ${nf.format(v.area)} km², c’est l’un des 10 plus petits pays du monde.`)
-    if (p && p <= 10) facts.push(`C’est le ${p === 1 ? 'pays le plus peuplé' : `${p}ᵉ pays le plus peuplé`} du monde.`)
-  }
-  if (v.landlocked && v.independent) facts.push('Ce pays n’a aucun accès direct à la mer.')
-  if (v.borders.length >= 8) facts.push(`Il partage une frontière terrestre avec ${v.borders.length} pays.`)
-  if (v.languages.length >= 4) facts.push(`On y parle ${v.languages.length} langues officielles.`)
-  v.facts = facts
-}
-
-writeFileSync('public/countries-info.json', JSON.stringify(out))
-const miss = Object.entries(out).filter(([, v]) => !v.population || !v.capital).map(([k, v]) => `${k}(${v.population ? '' : 'pop '}${v.capital ? '' : 'cap'})`)
-console.log(Object.keys(out).length, 'pays ; manques :', miss.join(' '))

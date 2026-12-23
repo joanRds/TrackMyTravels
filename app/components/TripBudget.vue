@@ -10,10 +10,13 @@ const props = defineProps<{
 const emit = defineEmits<{ changed: [] }>()
 
 const toast = useToast()
-const catInfo = (v: string) => expenseCategories.find((c) => c.value === v) ?? expenseCategories[5]!
+const { t } = useI18n()
+const catInfo = (v: string) => {
+  const c = expenseCategories.find((c) => c.value === v) ?? expenseCategories[5]!
+  return { ...c, label: t(`expense.${c.value}`) }
+}
 const stepName = (id: string | null) => props.steps.find((s) => s.id === id)?.name
-const dateFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const formatDay = (d: string) => dateFmt.format(new Date(`${d}T00:00:00Z`))
+const formatDay = (d: string) => dateFmt({ day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`))
 
 // --- Totaux ---
 const total = computed(() => props.expenses.reduce((s, e) => s + e.amountEur, 0))
@@ -21,7 +24,7 @@ const byCategory = computed(() => {
   const sums = new Map<string, number>()
   for (const e of props.expenses) sums.set(e.category, (sums.get(e.category) ?? 0) + e.amountEur)
   return expenseCategories
-    .map((c) => ({ ...c, sum: sums.get(c.value) ?? 0 }))
+    .map((c) => ({ ...catInfo(c.value), sum: sums.get(c.value) ?? 0 }))
     .filter((c) => c.sum > 0)
     .sort((a, b) => b.sum - a.sum)
 })
@@ -44,7 +47,7 @@ async function saveBudget(value: number | null) {
     editingBudget.value = false
     emit('changed')
   } catch (e) {
-    toast.add({ title: apiError(e, 'Le budget n’a pas été enregistré'), icon: 'i-lucide-circle-alert', color: 'error' })
+    toast.add({ title: apiError(e, t('budget.saveBudgetError')), icon: 'i-lucide-circle-alert', color: 'error' })
   } finally {
     budgetSaving.value = false
   }
@@ -74,9 +77,9 @@ const rateLoading = ref(false)
 let rateEdited = false
 let rateSeq = 0
 
-const currencyItems = currencies.map((c) => ({ label: `${c.code} · ${c.name}`, value: c.code }))
-const categoryItems = expenseCategories.map((c) => ({ label: c.label, value: c.value, icon: c.icon }))
-const stepItems = computed(() => [{ label: 'Tout le voyage', value: NONE }, ...props.steps.map((s) => ({ label: s.name, value: s.id }))])
+const currencyItems = computed(() => currencies.map((c) => ({ label: `${c.code} · ${currencyName(c.code, c.name)}`, value: c.code })))
+const categoryItems = computed(() => expenseCategories.map((c) => ({ label: t(`expense.${c.value}`), value: c.value, icon: c.icon })))
+const stepItems = computed(() => [{ label: t('budget.all'), value: NONE }, ...props.steps.map((s) => ({ label: s.name, value: s.id }))])
 
 const isEuro = computed(() => draft.currency === 'EUR')
 const amountEur = computed(() => {
@@ -115,7 +118,7 @@ async function fetchRate() {
   if (isEuro.value) return
   const info = currencies.find((c) => c.code === draft.currency)
   if (!info?.auto) {
-    rateNote.value = 'Pas de taux automatique pour cette monnaie : saisis-le à la main.'
+    rateNote.value = t('budget.noAutoRate')
     return
   }
   const seq = ++rateSeq
@@ -127,9 +130,9 @@ async function fetchRate() {
     })
     if (seq !== rateSeq || rateEdited) return
     draft.perEuro = +(1 / res.rateToEur).toPrecision(6)
-    rateNote.value = res.date ? `Taux du ${formatDay(res.date)} (Banque centrale européenne). Tu peux le corriger.` : ''
+    rateNote.value = res.date ? t('budget.rateOf', { date: formatDay(res.date) }) : ''
   } catch (e) {
-    if (seq === rateSeq) rateNote.value = apiError(e, 'Taux indisponible. Saisis-le à la main.')
+    if (seq === rateSeq) rateNote.value = apiError(e, t('budget.rateError'))
   } finally {
     if (seq === rateSeq) rateLoading.value = false
   }
@@ -149,11 +152,11 @@ function useAutoRate() {
 async function submit() {
   formError.value = ''
   if (!draft.amount || draft.amount <= 0) {
-    formError.value = 'Indique un montant supérieur à zéro'
+    formError.value = t('budget.amountError')
     return
   }
   if (!isEuro.value && !draft.perEuro) {
-    formError.value = 'Indique le taux de change de cette monnaie'
+    formError.value = t('budget.rateMissing')
     return
   }
   saving.value = true
@@ -170,10 +173,10 @@ async function submit() {
     if (editingId.value) await $fetch(`/api/expenses/${editingId.value}`, { method: 'PATCH', body })
     else await $fetch(`/api/trips/${props.tripId}/expenses`, { method: 'POST', body })
     formOpen.value = false
-    toast.add({ title: editingId.value ? 'Dépense modifiée' : 'Dépense ajoutée', icon: 'i-lucide-check', color: 'success' })
+    toast.add({ title: editingId.value ? t('budget.edited') : t('budget.added'), icon: 'i-lucide-check', color: 'success' })
     emit('changed')
   } catch (e) {
-    formError.value = apiError(e, 'La dépense n’a pas pu être enregistrée. Réessaie.')
+    formError.value = apiError(e, t('budget.saveError'))
   } finally {
     saving.value = false
   }
@@ -182,30 +185,30 @@ async function submit() {
 async function remove(e: Expense) {
   try {
     await $fetch(`/api/expenses/${e.id}`, { method: 'DELETE' })
-    toast.add({ title: `« ${e.label} » supprimée`, icon: 'i-lucide-trash-2', color: 'neutral' })
+    toast.add({ title: t('budget.deleted', { label: e.label }), icon: 'i-lucide-trash-2', color: 'neutral' })
     emit('changed')
   } catch (err) {
-    toast.add({ title: apiError(err, 'La dépense n’a pas été supprimée'), icon: 'i-lucide-circle-alert', color: 'error' })
+    toast.add({ title: apiError(err, t('budget.deleteError')), icon: 'i-lucide-circle-alert', color: 'error' })
   }
 }
 </script>
 
 <template>
   <section class="budget" aria-labelledby="budget-title">
-    <h2 id="budget-title">Budget</h2>
+    <h2 id="budget-title">{{ t('budget.title') }}</h2>
 
     <div class="summary">
       <p class="spent">
         <strong>{{ formatMoney(total) }}</strong>
-        <span>dépensés</span>
+        <span>{{ t('budget.spent') }}</span>
       </p>
       <div v-if="budgetEur != null && !editingBudget" class="planned">
         <p>
-          sur {{ formatMoney(budgetEur) }} prévus
+          {{ t('budget.outOf', { amount: formatMoney(budgetEur) }) }}
           <template v-if="left != null">
             ·
             <span :class="left < 0 ? 'over' : 'under'">
-              {{ left < 0 ? `${formatMoney(-left)} de trop` : `${formatMoney(left)} restants` }}
+              {{ left < 0 ? t('budget.over', { amount: formatMoney(-left) }) : t('budget.left', { amount: formatMoney(left) }) }}
             </span>
           </template>
         </p>
@@ -215,24 +218,24 @@ async function remove(e: Expense) {
           :aria-valuenow="Math.round(usedPct)"
           aria-valuemin="0"
           aria-valuemax="100"
-          aria-label="Part du budget dépensée"
+          :aria-label="t('budget.meter')"
         >
           <span :class="{ 'is-over': left != null && left < 0 }" :style="{ width: `${usedPct}%` }" />
         </div>
-        <UButton color="neutral" variant="link" size="xs" class="px-0" label="Modifier le budget prévu" @click="openBudget" />
+        <UButton color="neutral" variant="link" size="xs" class="px-0" :label="t('budget.edit')" @click="openBudget" />
       </div>
-      <UButton v-else-if="!editingBudget" color="neutral" variant="outline" size="sm" icon="i-lucide-target" label="Fixer un budget prévu" @click="openBudget" />
+      <UButton v-else-if="!editingBudget" color="neutral" variant="outline" size="sm" icon="i-lucide-target" :label="t('budget.set')" @click="openBudget" />
       <form v-if="editingBudget" class="budget-form" @submit.prevent="saveBudget(budgetDraft ?? null)">
-        <UFormField label="Budget prévu en euros">
+        <UFormField :label="t('budget.plannedLabel')">
           <UInputNumber v-model="budgetDraft" :min="0" :step="50" :increment="false" :decrement="false" :format-options="{ style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }" class="w-44" />
         </UFormField>
-        <UButton type="submit" size="sm" :loading="budgetSaving" label="Enregistrer" />
-        <UButton v-if="budgetEur != null" color="neutral" variant="ghost" size="sm" label="Retirer" @click="saveBudget(null)" />
-        <UButton color="neutral" variant="ghost" size="sm" label="Annuler" @click="editingBudget = false" />
+        <UButton type="submit" size="sm" :loading="budgetSaving" :label="t('budget.save')" />
+        <UButton v-if="budgetEur != null" color="neutral" variant="ghost" size="sm" :label="t('budget.remove')" @click="saveBudget(null)" />
+        <UButton color="neutral" variant="ghost" size="sm" :label="t('budget.cancel')" @click="editingBudget = false" />
       </form>
     </div>
 
-    <ul v-if="byCategory.length" class="cats" aria-label="Répartition par catégorie">
+    <ul v-if="byCategory.length" class="cats" :aria-label="t('budget.byCategory')">
       <li v-for="c in byCategory" :key="c.value">
         <span class="cat-name"><UIcon :name="c.icon" />{{ c.label }}</span>
         <span class="cat-track"><span class="cat-bar" :style="{ width: `${Math.max(2, (c.sum / topSum) * 100)}%` }" /></span>
@@ -240,7 +243,7 @@ async function remove(e: Expense) {
       </li>
     </ul>
 
-    <ul v-if="expenses.length" class="list" aria-label="Dépenses">
+    <ul v-if="expenses.length" class="list" :aria-label="t('budget.expenses')">
       <li v-for="e in expenses" :key="e.id">
         <UIcon :name="catInfo(e.category).icon" class="row-icon" :aria-label="catInfo(e.category).label" />
         <div class="row-main">
@@ -254,55 +257,55 @@ async function remove(e: Expense) {
           <span v-if="e.currency !== 'EUR'">{{ formatMoney(e.amount, e.currency) }}</span>
         </div>
         <div class="row-actions">
-          <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-pencil" :aria-label="`Modifier ${e.label}`" @click="openEdit(e)" />
-          <UButton color="error" variant="ghost" size="xs" icon="i-lucide-trash-2" :aria-label="`Supprimer ${e.label}`" @click="remove(e)" />
+          <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-pencil" :aria-label="t('budget.editItem', { label: e.label })" @click="openEdit(e)" />
+          <UButton color="error" variant="ghost" size="xs" icon="i-lucide-trash-2" :aria-label="t('budget.deleteItem', { label: e.label })" @click="remove(e)" />
         </div>
       </li>
     </ul>
-    <p v-else-if="!formOpen" class="empty">Aucune dépense pour l’instant. Note ce que tu paies pour suivre ton budget.</p>
+    <p v-else-if="!formOpen" class="empty">{{ t('budget.none') }}</p>
 
     <form v-if="formOpen" class="form expense-form" @submit.prevent="submit">
-      <UFormField label="Dépense" required>
-        <UInput v-model="draft.label" maxlength="200" required placeholder="Billets de train, ramen, hôtel…" class="w-full" />
+      <UFormField :label="t('budget.expense')" required>
+        <UInput v-model="draft.label" maxlength="200" required :placeholder="t('budget.expensePlaceholder')" class="w-full" />
       </UFormField>
       <div class="pair">
-        <UFormField label="Montant" required>
+        <UFormField :label="t('budget.amount')" required>
           <UInputNumber v-model="draft.amount" :min="0" :step="1" :increment="false" :decrement="false" :format-options="{ maximumFractionDigits: 2 }" class="w-full" />
         </UFormField>
-        <UFormField label="Monnaie">
-          <USelectMenu v-model="draft.currency" :items="currencyItems" value-key="value" :search-input="{ placeholder: 'Rechercher une monnaie…' }" class="w-full" />
+        <UFormField :label="t('budget.currency')">
+          <USelectMenu v-model="draft.currency" :items="currencyItems" value-key="value" :search-input="{ placeholder: t('budget.currencySearch') }" class="w-full" />
         </UFormField>
       </div>
       <div v-if="!isEuro" class="rate">
-        <UFormField label="Taux de change" :hint="rateLoading ? 'Recherche du taux…' : undefined">
+        <UFormField :label="t('budget.rate')" :hint="rateLoading ? t('budget.rateLoading') : undefined">
           <div class="rate-row">
             <span>1 € =</span>
             <UInputNumber v-model="draft.perEuro" :min="0" :increment="false" :decrement="false" :format-options="{ maximumSignificantDigits: 6 }" class="w-36" @update:model-value="rateEdited = true" />
             <span>{{ draft.currency }}</span>
-            <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-refresh-cw" label="Taux du jour" @click="useAutoRate" />
+            <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-refresh-cw" :label="t('budget.todayRate')" @click="useAutoRate" />
           </div>
         </UFormField>
         <p v-if="rateNote" class="rate-note">{{ rateNote }}</p>
         <p v-if="amountEur != null" class="rate-result">≈ {{ formatMoney(amountEur) }}</p>
       </div>
       <div class="pair">
-        <UFormField label="Catégorie">
+        <UFormField :label="t('budget.category')">
           <USelect v-model="draft.category" :items="categoryItems" value-key="value" class="w-full" />
         </UFormField>
-        <UFormField label="Étape" hint="facultatif">
+        <UFormField :label="t('budget.step')" :hint="t('budget.optional')">
           <USelect v-model="draft.stepId" :items="stepItems" value-key="value" class="w-full" />
         </UFormField>
       </div>
-      <UFormField label="Date" hint="facultatif">
+      <UFormField :label="t('budget.date')" :hint="t('budget.optional')">
         <DateField v-model="draft.spentOn" />
       </UFormField>
       <UAlert v-if="formError" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="formError" />
       <div class="actions">
-        <UButton type="submit" :loading="saving" :label="editingId ? 'Enregistrer la dépense' : 'Ajouter la dépense'" />
-        <UButton color="neutral" variant="ghost" label="Annuler" @click="formOpen = false" />
+        <UButton type="submit" :loading="saving" :label="editingId ? t('budget.saveExpense') : t('budget.addExpense')" />
+        <UButton color="neutral" variant="ghost" :label="t('budget.cancel')" @click="formOpen = false" />
       </div>
     </form>
-    <UButton v-else icon="i-lucide-plus" label="Ajouter une dépense" class="add" @click="openNew" />
+    <UButton v-else icon="i-lucide-plus" :label="t('budget.addNew')" class="add" @click="openNew" />
   </section>
 </template>
 

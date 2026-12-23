@@ -263,7 +263,7 @@ onMounted(() => {
         title.textContent = String(hit.properties?.title ?? '')
         const link = document.createElement('a')
         link.href = `/trips/${encodeURIComponent(String(hit.properties?.tripId))}`
-        link.textContent = 'Ouvrir le voyage'
+        link.textContent = tr('atlas.openTrip')
         link.addEventListener('click', (ev) => {
           ev.preventDefault()
           navigateTo(link.getAttribute('href')!)
@@ -328,7 +328,7 @@ onBeforeUnmount(() => map?.remove())
 </script>
 
 <template>
-  <div ref="el" class="atlas-map" role="application" aria-label="Carte du monde des pays visités" />
+  <div ref="el" class="atlas-map" role="application" :aria-label="tr('atlas.mapLabel')" />
 </template>
 
 <style scoped>

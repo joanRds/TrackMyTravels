@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { moodLabels } from '~/composables/useTravel'
+import { moodLabel } from '~/composables/useTravel'
 
 // Humeur de l'étape : cinq visages, un tap pour choisir, un second tap pour retirer.
 const model = defineModel<number | null>({ required: true })
 </script>
 
 <template>
-  <div class="mood" role="radiogroup" aria-label="Humeur de l’étape">
+  <div class="mood" role="radiogroup" :aria-label="tr('mood.label')">
     <button
       v-for="n in 5"
       :key="n"
@@ -15,13 +15,13 @@ const model = defineModel<number | null>({ required: true })
       class="mood-btn"
       :class="{ 'is-on': model === n }"
       :aria-checked="model === n"
-      :aria-label="moodLabels[n - 1]"
-      :title="moodLabels[n - 1]"
+      :aria-label="moodLabel(n)"
+      :title="moodLabel(n)"
       @click="model = model === n ? null : n"
     >
       <MoodFace :level="n" :size="30" />
     </button>
-    <span class="mood-label" aria-live="polite">{{ model ? moodLabels[model - 1] : 'Pas précisée' }}</span>
+    <span class="mood-label" aria-live="polite">{{ model ? moodLabel(model) : tr('mood.none') }}</span>
   </div>
 </template>
 

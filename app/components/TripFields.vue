@@ -9,33 +9,34 @@ export interface TripForm {
 }
 const form = defineModel<TripForm>({ required: true })
 
-const statusItems = [
-  { label: 'Prévu', value: 'planned', description: 'à planifier' },
-  { label: 'Déjà fait', value: 'done', description: 'dans le carnet de bord' },
-]
+const { t } = useI18n()
+const statusItems = computed(() => [
+  { label: t('trips.fields.planned'), value: 'planned', description: t('trips.fields.plannedDesc') },
+  { label: t('trips.fields.done'), value: 'done', description: t('trips.fields.doneDesc') },
+])
 </script>
 
 <template>
   <div class="form">
-    <UFormField label="Titre" required>
-      <UInput v-model="form.title" required maxlength="200" placeholder="Japon au printemps" class="w-full" />
+    <UFormField :label="t('trips.fields.title')" required>
+      <UInput v-model="form.title" required maxlength="200" :placeholder="t('trips.fields.titlePlaceholder')" class="w-full" />
     </UFormField>
 
-    <UFormField label="Ce voyage est">
+    <UFormField :label="t('trips.fields.status')">
       <URadioGroup v-model="form.status" :items="statusItems" orientation="horizontal" variant="card" indicator="hidden" />
     </UFormField>
 
     <div class="pair">
-      <UFormField label="Départ" hint="facultatif">
+      <UFormField :label="t('trips.fields.start')" :hint="t('trips.fields.optional')">
         <DateField v-model="form.startDate" />
       </UFormField>
-      <UFormField label="Retour" hint="facultatif">
+      <UFormField :label="t('trips.fields.end')" :hint="t('trips.fields.optional')">
         <DateField v-model="form.endDate" :min="form.startDate" />
       </UFormField>
     </div>
 
-    <UFormField label="Description" hint="facultatif">
-      <UTextarea v-model="form.description" :rows="4" autoresize placeholder="L’idée du voyage, avec qui, pourquoi…" class="w-full" />
+    <UFormField :label="t('trips.fields.description')" :hint="t('trips.fields.optional')">
+      <UTextarea v-model="form.description" :rows="4" autoresize :placeholder="t('trips.fields.descriptionPlaceholder')" class="w-full" />
     </UFormField>
   </div>
 </template>

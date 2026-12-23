@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import type { TripSummary } from '~/composables/useTravel'
 
-useHead({ title: 'Mes voyages · TrackMyTravels' })
+const { t } = useI18n()
+useHead(() => ({ title: `${t('trips.title')} · TrackMyTravels` }))
 
 const { data: trips } = await useFetch<TripSummary[]>('/api/trips', { default: () => [] })
 const { data: shapes } = useCountryShapes()
 
 const names = computed(() => {
   const m = new Map<string, string>()
-  for (const f of shapes.value?.features ?? []) m.set(f.properties.code, f.properties.name)
+  for (const f of shapes.value?.features ?? []) m.set(f.properties.code, countryName(f.properties.code, f.properties.name))
   return m
 })
 const countryNames = (codes: string[]) => codes.map((c) => names.value.get(c) ?? c).join(', ')
@@ -24,26 +25,26 @@ const upcoming = computed(() =>
 const pastByYear = computed(() => {
   const groups = new Map<string, TripSummary[]>()
   for (const t of trips.value.filter((t) => t.status === 'done')) {
-    const year = t.startDate?.slice(0, 4) ?? t.endDate?.slice(0, 4) ?? 'Sans date'
+    const year = t.startDate?.slice(0, 4) ?? t.endDate?.slice(0, 4) ?? 'none'
     groups.set(year, [...(groups.get(year) ?? []), t])
   }
-  return [...groups.entries()].sort(([a], [b]) => (a === 'Sans date' ? 1 : b === 'Sans date' ? -1 : b.localeCompare(a)))
+  return [...groups.entries()].sort(([a], [b]) => (a === 'none' ? 1 : b === 'none' ? -1 : b.localeCompare(a)))
 })
 </script>
 
 <template>
   <main class="trips">
     <header class="head">
-      <h1>Mes voyages</h1>
-      <UButton to="/trips/new" icon="i-lucide-plus" label="Nouveau voyage" />
+      <h1>{{ t('trips.title') }}</h1>
+      <UButton to="/trips/new" icon="i-lucide-plus" :label="t('trips.new')" />
     </header>
 
     <p v-if="!trips.length" class="empty">
-      Aucun voyage pour l’instant. Crée ton premier voyage, passé ou à venir, pour le retrouver ici et sur ta carte.
+      {{ t('trips.empty') }}
     </p>
 
     <section v-if="upcoming.length" class="group">
-      <h2>À venir</h2>
+      <h2>{{ t('trips.upcoming') }}</h2>
       <ul class="list">
         <li v-for="t in upcoming" :key="t.id">
           <TripRow :trip="t" :countries="countryNames(t.countries)" />
@@ -52,9 +53,9 @@ const pastByYear = computed(() => {
     </section>
 
     <section v-if="pastByYear.length" class="group">
-      <h2>Carnet de bord</h2>
+      <h2>{{ t('trips.log') }}</h2>
       <div v-for="[year, list] in pastByYear" :key="year" class="year">
-        <h3>{{ year }}</h3>
+        <h3>{{ year === 'none' ? t('trips.noDate') : year }}</h3>
         <ul class="list">
           <li v-for="t in list" :key="t.id">
             <TripRow :trip="t" :countries="countryNames(t.countries)" />

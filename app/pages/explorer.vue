@@ -2,7 +2,8 @@
 import 'flag-icons/css/flag-icons.min.css'
 import type { CountriesState } from '~/composables/useCountries'
 
-useHead({ title: 'Explorer · TrackMyTravels' })
+const { t, locale } = useI18n()
+useHead(() => ({ title: `${t('explorer.title')} · TrackMyTravels` }))
 
 interface CountryInfo {
   name: string
@@ -25,44 +26,46 @@ interface CountryInfo {
 
 const { data: shapes } = useCountryShapes()
 // Fiches des pays : un fichier de l'app (scripts/build-countries.mjs), aucun appel externe.
-const { data: info } = useFetch<Record<string, CountryInfo>>('/countries-info.json', { server: false, key: 'country-info' })
+const { data: info } = useFetch<Record<string, CountryInfo>>(() => (locale.value === 'en' ? '/countries-info.en.json' : '/countries-info.json'), { server: false, key: 'country-info' })
 const { data: state } = await useFetch<CountriesState>('/api/countries', {
   default: () => ({ manual: [], fromTrips: [], planned: [] }),
 })
 
 const route = useRoute()
 const router = useRouter()
-const selected = ref<string | null>(typeof route.query.pays === 'string' ? route.query.pays.toUpperCase() : null)
-watch(selected, (code) => router.replace({ query: code ? { pays: code } : {} }))
+const selected = ref<string | null>(typeof (route.query.country ?? route.query.pays) === 'string' ? String(route.query.country ?? route.query.pays).toUpperCase() : null)
+watch(selected, (code) => router.replace({ query: code ? { country: code } : {} }))
 
 const visitedSet = computed(() => new Set([...state.value.manual, ...state.value.fromTrips]))
 const current = computed(() => (selected.value ? info.value?.[selected.value] ?? null : null))
 const status = computed(() => {
   const code = selected.value
   if (!code) return null
-  if (visitedSet.value.has(code)) return { label: 'Déjà visité', tone: 'visited' as const }
-  if (state.value.planned.includes(code)) return { label: 'Prévu', tone: 'planned' as const }
-  return { label: 'À découvrir', tone: 'none' as const }
+  if (visitedSet.value.has(code)) return { label: t('explorer.status.visited'), tone: 'visited' as const }
+  if (state.value.planned.includes(code)) return { label: t('explorer.status.planned'), tone: 'planned' as const }
+  return { label: t('explorer.status.none'), tone: 'none' as const }
 })
 
-const nf = new Intl.NumberFormat('fr-FR')
 const population = computed(() => {
   const n = current.value?.population
   if (!n) return null
-  if (n >= 1e6) return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: n >= 1e7 ? 0 : 1 }).format(n / 1e6)} millions`
-  return nf.format(n)
+  if (n >= 1e6) {
+    const m = n / 1e6
+    return t('explorer.millions', { n: numFmt({ maximumFractionDigits: n >= 1e7 ? 0 : 1 }).format(m) })
+  }
+  return numFmt().format(n)
 })
 const rows = computed(() => {
   const c = current.value
   if (!c) return []
   return [
-    { label: 'Capitale', value: c.capital },
-    { label: c.languages.length > 1 ? 'Langues' : 'Langue', value: c.languages.join(', ') },
-    { label: c.currencies.length > 1 ? 'Monnaies' : 'Monnaie', value: c.currencies.map((m) => (m.symbol ? `${m.name} (${m.symbol})` : m.name)).join(', ') },
-    { label: 'Population', value: population.value ? `${population.value} (2019)` : null },
-    { label: 'Superficie', value: c.area ? `${nf.format(c.area)} km²` : null },
-    { label: 'Gentilé', value: c.demonym },
-    { label: 'Indicatif', value: c.phone },
+    { label: t('explorer.capital'), value: c.capital },
+    { label: t('explorer.language', c.languages.length > 1 ? 2 : 1), value: c.languages.join(', ') },
+    { label: t('explorer.currency', c.currencies.length > 1 ? 2 : 1), value: c.currencies.map((m) => (m.symbol ? `${m.name} (${m.symbol})` : m.name)).join(', ') },
+    { label: t('explorer.population'), value: population.value ? t('explorer.pop', { pop: population.value }) : null },
+    { label: t('explorer.area'), value: c.area ? `${numFmt().format(c.area)} km²` : null },
+    { label: t('explorer.demonym'), value: c.demonym },
+    { label: t('explorer.phone'), value: c.phone },
   ].filter((r) => r.value)
 })
 
@@ -70,7 +73,7 @@ const rows = computed(() => {
 const items = computed(() =>
   Object.entries(info.value ?? {})
     .map(([code, c]) => ({ label: c.name, value: code, visited: visitedSet.value.has(code) }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'fr')),
+    .sort((a, b) => localeSort(a.label, b.label)),
 )
 const picked = ref<string | undefined>(undefined)
 watch(picked, (code) => {
@@ -99,8 +102,8 @@ const nameOf = (code: string) => info.value?.[code]?.name ?? code
         v-model="picked"
         :items="items"
         value-key="value"
-        placeholder="Chercher un pays…"
-        :search-input="{ placeholder: 'Tape le nom d’un pays…' }"
+        :placeholder="t('explorer.search')"
+        :search-input="{ placeholder: t('explorer.searchInput') }"
         icon="i-lucide-search"
         class="search"
       >
@@ -111,10 +114,10 @@ const nameOf = (code: string) => info.value?.[code]?.name ?? code
           <UIcon v-if="item.visited" name="i-lucide-check" class="text-(--ui-primary)" />
         </template>
       </USelectMenu>
-      <UButton icon="i-lucide-dices" label="Au hasard" color="primary" @click="randomCountry" />
+      <UButton icon="i-lucide-dices" :label="t('explorer.random')" color="primary" @click="randomCountry" />
     </div>
 
-    <p v-if="!selected" class="hint">Touche un pays sur le globe, cherche-le, ou laisse faire le hasard.</p>
+    <p v-if="!selected" class="hint">{{ t('explorer.hint') }}</p>
 
     <section v-if="selected && current" class="card" aria-live="polite">
       <header>
@@ -124,7 +127,7 @@ const nameOf = (code: string) => info.value?.[code]?.name ?? code
           <p v-if="current.official && current.official !== current.name" class="official">{{ current.official }}</p>
           <p class="region">{{ current.subregion ?? current.region }}</p>
         </div>
-        <button class="close" type="button" aria-label="Fermer la fiche" @click="selected = null">
+        <button class="close" type="button" :aria-label="t('explorer.closeCard')" @click="selected = null">
           <UIcon name="i-lucide-x" />
         </button>
       </header>
@@ -138,14 +141,14 @@ const nameOf = (code: string) => info.value?.[code]?.name ?? code
       </dl>
 
       <section v-if="current.facts.length" class="fun">
-        <h2>Le saviez-vous ?</h2>
+        <h2>{{ t('explorer.didYouKnow') }}</h2>
         <ul>
           <li v-for="f in current.facts" :key="f">{{ f }}</li>
         </ul>
       </section>
 
       <section v-if="current.borders.length" class="neighbours">
-        <h2>Pays voisins</h2>
+        <h2>{{ t('explorer.neighbours') }}</h2>
         <ul>
           <li v-for="b in current.borders" :key="b">
             <button type="button" @click="selected = b">
@@ -154,11 +157,11 @@ const nameOf = (code: string) => info.value?.[code]?.name ?? code
           </li>
         </ul>
       </section>
-      <p v-else-if="current.independent" class="note">Aucune frontière terrestre avec un autre pays.</p>
+      <p v-else-if="current.independent" class="note">{{ t('explorer.noBorders') }}</p>
     </section>
     <section v-else-if="selected && info" class="card">
-      <p class="note">Pas de fiche pour ce territoire.</p>
-      <UButton color="neutral" variant="ghost" label="Fermer" @click="selected = null" />
+      <p class="note">{{ t('explorer.noCard') }}</p>
+      <UButton color="neutral" variant="ghost" :label="t('explorer.close')" @click="selected = null" />
     </section>
   </main>
 </template>

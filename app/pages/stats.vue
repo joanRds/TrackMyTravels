@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import 'flag-icons/css/flag-icons.min.css'
-import { continentsFr } from '~/composables/useCountries'
+import { continentName } from '~/composables/useCountries'
 import { formatDate, transports, type Transport } from '~/composables/useTravel'
 
-useHead({ title: 'Mon profil de voyageur · TrackMyTravels' })
+const { t } = useI18n()
+useHead(() => ({ title: `${t('stats.title')} · TrackMyTravels` }))
 
 interface Stats {
   countries: string[]
@@ -38,18 +39,16 @@ const index = computed(() => {
   for (const f of shapes.value?.features ?? []) m.set(f.properties.code, f.properties)
   return m
 })
-const nameOf = (code: string) => index.value.get(code)?.name ?? code
-
-const nf = new Intl.NumberFormat('fr-FR')
-const fmt = (n: number) => nf.format(n)
-const plural = (n: number, one: string, many: string) => `${fmt(n)} ${n > 1 ? many : one}`
+const nameOf = (code: string) => countryName(code, index.value.get(code)?.name)
+const fmt = (n: number) => numFmt().format(n)
+const fmt1 = (n: number) => numFmt({ maximumFractionDigits: 1 }).format(n)
 
 const worldShare = computed(() =>
   Math.min(100, Math.round(((stats.value?.countries.length ?? 0) / WORLD_COUNTRIES) * 1000) / 10),
 )
 
 const countriesSorted = computed(() =>
-  [...(stats.value?.countries ?? [])].sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'fr')),
+  [...(stats.value?.countries ?? [])].sort((a, b) => localeSort(nameOf(a), nameOf(b))),
 )
 
 // Continents : pays visités sur le nombre de pays de la carte pour chaque continent.
@@ -68,8 +67,8 @@ const continents = computed(() => {
   }
   return [...total.entries()]
     .filter(([c]) => c !== 'Antarctica' || visited.has(c))
-    .map(([c, n]) => ({ name: continentsFr[c] ?? c, visited: visited.get(c) ?? 0, total: n }))
-    .sort((a, b) => b.visited / b.total - a.visited / a.total || a.name.localeCompare(b.name, 'fr'))
+    .map(([c, n]) => ({ name: continentName(c), visited: visited.get(c) ?? 0, total: n }))
+    .sort((a, b) => b.visited / b.total - a.visited / a.total || localeSort(a.name, b.name))
 })
 const continentsVisited = computed(() => continents.value.filter((c) => c.visited > 0).length)
 
@@ -83,67 +82,67 @@ const years = computed(() => {
   return Array.from({ length: last - first + 1 }, (_, i) => ({ year: String(first + i), trips: byYear.get(first + i) ?? 0 }))
 })
 const maxYear = computed(() => Math.max(1, ...(stats.value?.tripsPerYear ?? []).map((y) => y.trips)))
-const maxKm = computed(() => Math.max(1, ...(stats.value?.distanceByTransport ?? []).map((t) => t.km)))
+const maxKm = computed(() => Math.max(1, ...(stats.value?.distanceByTransport ?? []).map((r) => r.km)))
 const maxFlights = computed(() => Math.max(1, ...(stats.value?.airlines ?? []).map((a) => a.flights)))
-const transportLabel = (mode: string) => (mode in transports ? transports[mode as Transport].label : 'Transport non précisé')
+const transportLabel = (mode: string) => (mode in transports ? transports[mode as Transport].label : t('transport.unknown'))
 const transportIcon = (mode: string) => (mode in transports ? transports[mode as Transport].icon : 'i-lucide-route')
 </script>
 
 <template>
   <main v-if="stats" class="stats">
-    <h1>Mon profil de voyageur</h1>
+    <h1>{{ t('stats.title') }}</h1>
 
     <!-- Bandeau : le chiffre principal et les compteurs -->
-    <section class="band" aria-label="Chiffres clés">
+    <section class="band" :aria-label="t('stats.key')">
       <div class="hero">
         <p class="hero-value">{{ fmt(stats.countries.length) }}</p>
-        <p class="hero-label">{{ stats.countries.length > 1 ? 'pays visités' : 'pays visité' }}</p>
-        <div class="meter" role="meter" :aria-valuenow="worldShare" aria-valuemin="0" aria-valuemax="100" :aria-label="`${worldShare} % des pays du monde`">
+        <p class="hero-label">{{ t('stats.countriesVisited', { n: stats.countries.length }, stats.countries.length) }}</p>
+        <div class="meter" role="meter" :aria-valuenow="worldShare" aria-valuemin="0" aria-valuemax="100" :aria-label="t('stats.worldAria', { pct: fmt1(worldShare) })">
           <span :style="{ width: `${worldShare}%` }" />
         </div>
-        <p class="hero-note">{{ String(worldShare).replace('.', ',') }} % des {{ WORLD_COUNTRIES }} pays du monde, sur {{ plural(continentsVisited, 'continent', 'continents') }}</p>
+        <p class="hero-note">{{ t('stats.worldPct', { pct: fmt1(worldShare), world: WORLD_COUNTRIES, continents: t('stats.continentsN', { n: continentsVisited }, continentsVisited) }) }}</p>
       </div>
 
       <dl class="tiles">
         <div class="tile">
-          <dt>Voyages faits</dt>
+          <dt>{{ t('stats.tripsDone') }}</dt>
           <dd>{{ fmt(stats.trips.done) }}</dd>
-          <p v-if="stats.trips.planned">et {{ stats.trips.planned }} en préparation</p>
+          <p v-if="stats.trips.planned">{{ t('stats.planningN', { n: stats.trips.planned }) }}</p>
         </div>
         <div class="tile">
-          <dt>Jours de voyage</dt>
+          <dt>{{ t('stats.days') }}</dt>
           <dd>{{ fmt(stats.totalDays) }}</dd>
         </div>
         <div class="tile">
-          <dt>Distance parcourue</dt>
-          <dd>{{ fmt(stats.totalKm) }} km</dd>
-          <p>{{ String(stats.earthLaps).replace('.', ',') }} fois le tour de la Terre</p>
+          <dt>{{ t('stats.distance') }}</dt>
+          <dd>{{ t('units.km', { n: fmt(stats.totalKm) }) }}</dd>
+          <p>{{ t('stats.laps', { n: fmt1(stats.earthLaps) }) }}</p>
         </div>
         <div class="tile">
-          <dt>Villes et lieux</dt>
+          <dt>{{ t('stats.places') }}</dt>
           <dd>{{ fmt(stats.places) }}</dd>
-          <p>étapes différentes</p>
+          <p>{{ t('stats.differentSteps') }}</p>
         </div>
         <div class="tile">
-          <dt>Photos</dt>
+          <dt>{{ t('stats.photos') }}</dt>
           <dd>{{ fmt(stats.photos) }}</dd>
         </div>
       </dl>
     </section>
 
     <NuxtLink v-if="stats.nextTrip" :to="`/trips/${stats.nextTrip.id}`" class="next">
-      <span class="next-days">{{ stats.nextTrip.daysUntil === 0 ? 'C’est aujourd’hui' : `J−${fmt(stats.nextTrip.daysUntil)}` }}</span>
+      <span class="next-days">{{ stats.nextTrip.daysUntil === 0 ? t('stats.today') : `${t('stats.dPrefix')}${fmt(stats.nextTrip.daysUntil)}` }}</span>
       <span>
-        Prochain départ : <strong>{{ stats.nextTrip.title }}</strong>, le {{ formatDate(stats.nextTrip.startDate) }}
+        {{ t('stats.nextTrip') }} <strong>{{ stats.nextTrip.title }}</strong>{{ t('stats.on', { date: formatDate(stats.nextTrip.startDate) }) }}
       </span>
     </NuxtLink>
 
     <div class="grid">
       <section class="panel">
-        <h2>Voyages par année</h2>
-        <p v-if="!stats.tripsPerYear.length" class="empty">Les voyages terminés et datés apparaîtront ici.</p>
+        <h2>{{ t('stats.perYear') }}</h2>
+        <p v-if="!stats.tripsPerYear.length" class="empty">{{ t('stats.perYearEmpty') }}</p>
         <div v-else class="columns" role="list">
-          <div v-for="y in years" :key="y.year" class="col" role="listitem" :aria-label="`${y.year} : ${plural(y.trips, 'voyage', 'voyages')}`" tabindex="0">
+          <div v-for="y in years" :key="y.year" class="col" role="listitem" :aria-label="t('stats.yearAria', { year: y.year, n: t('stats.trips', { n: y.trips }, y.trips) })" tabindex="0">
             <span class="col-value">{{ y.trips }}</span>
             <span class="col-bar" :style="{ height: `${(y.trips / maxYear) * 100}%` }" />
             <span class="col-label">{{ y.year }}</span>
@@ -152,99 +151,98 @@ const transportIcon = (mode: string) => (mode in transports ? transports[mode as
       </section>
 
       <section class="panel">
-        <h2>Distance par transport</h2>
+        <h2>{{ t('stats.byTransport') }}</h2>
         <p v-if="!stats.distanceByTransport.length" class="empty">
-          Place les étapes de tes voyages terminés sur la carte pour calculer les distances.
+          {{ t('stats.byTransportEmpty') }}
         </p>
         <ul v-else class="bars">
-          <li v-for="t in stats.distanceByTransport" :key="t.mode">
-            <NuxtLink :to="{ path: '/', query: { transport: t.mode } }" class="bar-link" :title="`Voir les ${plural(t.legs, 'trajet', 'trajets')} sur la carte`">
+          <li v-for="row in stats.distanceByTransport" :key="row.mode">
+            <NuxtLink :to="{ path: '/', query: { transport: row.mode } }" class="bar-link" :title="t('stats.seeOnMap', { journeys: t('stats.journeys', { n: row.legs }, row.legs) })">
               <span class="bar-name">
-                <UIcon :name="transportIcon(t.mode)" class="bar-icon" aria-hidden="true" />
-                {{ transportLabel(t.mode) }}
+                <UIcon :name="transportIcon(row.mode)" class="bar-icon" aria-hidden="true" />
+                {{ transportLabel(row.mode) }}
               </span>
-              <span class="bar-track"><span class="bar bar--glow" :style="{ width: `${Math.max(1, (t.km / maxKm) * 100)}%` }" /></span>
-              <span class="bar-value">{{ fmt(t.km) }} km</span>
+              <span class="bar-track"><span class="bar bar--glow" :style="{ width: `${Math.max(1, (row.km / maxKm) * 100)}%` }" /></span>
+              <span class="bar-value">{{ t('units.km', { n: fmt(row.km) }) }}</span>
             </NuxtLink>
           </li>
         </ul>
-        <p v-if="stats.distanceByTransport.length" class="note">Appuie sur un transport pour voir ses trajets sur la carte.</p>
+        <p v-if="stats.distanceByTransport.length" class="note">{{ t('stats.tapHint') }}</p>
         <p class="note">
-          Les distances sont à vol d’oiseau : on mesure la ligne la plus courte sur le globe entre deux étapes consécutives
-          (grand cercle), pas la longueur réelle de la route, de la voie ferrée ou du trajet aérien. Seules les étapes placées sur la carte comptent.
+          {{ t('stats.note') }}
         </p>
       </section>
 
       <section v-if="stats.airlines.length" class="panel">
-        <h2>Compagnies aériennes</h2>
+        <h2>{{ t('stats.airlines') }}</h2>
         <ul class="bars">
-          <li v-for="a in stats.airlines" :key="a.code" :title="`${fmt(a.km)} km à vol d’oiseau`">
+          <li v-for="a in stats.airlines" :key="a.code" :title="t('stats.kmCrow', { km: fmt(a.km) })">
             <span class="bar-name">
               <UIcon name="i-lucide-plane" class="bar-icon" aria-hidden="true" />
               {{ a.name }}
             </span>
             <span class="bar-track"><span class="bar bar--glow" :style="{ width: `${Math.max(1, (a.flights / maxFlights) * 100)}%` }" /></span>
-            <span class="bar-value">{{ plural(a.flights, 'vol', 'vols') }}</span>
+            <span class="bar-value">{{ t('stats.flights', { n: fmt(a.flights) }, a.flights) }}</span>
           </li>
         </ul>
       </section>
 
       <section class="panel">
-        <h2>Continents</h2>
+        <h2>{{ t('stats.continents') }}</h2>
         <ul class="bars">
           <li v-for="c in continents" :key="c.name">
             <span class="bar-name">{{ c.name }}</span>
             <span class="bar-track bar-track--meter"><span class="bar" :style="{ width: `${(c.visited / c.total) * 100}%` }" /></span>
-            <span class="bar-value">{{ c.visited }} sur {{ c.total }}</span>
+            <span class="bar-value">{{ t('stats.outOf', { a: c.visited, b: c.total }) }}</span>
           </li>
         </ul>
       </section>
 
       <section class="panel">
-        <h2>Records</h2>
+        <h2>{{ t('stats.records') }}</h2>
         <dl class="records">
           <div v-if="stats.tripWithMostCountries">
-            <dt>Voyage avec le plus de pays</dt>
+            <dt>{{ t('stats.mostCountries') }}</dt>
             <dd>
               <NuxtLink :to="`/trips/${stats.tripWithMostCountries.id}`">{{ stats.tripWithMostCountries.title }}</NuxtLink>,
-              {{ plural(stats.tripWithMostCountries.countries, 'pays', 'pays') }}
+              {{ t('stats.countriesN', { n: stats.tripWithMostCountries.countries }, stats.tripWithMostCountries.countries) }}
             </dd>
           </div>
           <div v-if="stats.longestTrip">
-            <dt>Voyage le plus long</dt>
+            <dt>{{ t('stats.longest') }}</dt>
             <dd>
               <NuxtLink :to="`/trips/${stats.longestTrip.id}`">{{ stats.longestTrip.title }}</NuxtLink>,
-              {{ plural(stats.longestTrip.days, 'jour', 'jours') }}
+              {{ t('stats.daysN', { n: fmt(stats.longestTrip.days) }, stats.longestTrip.days) }}
             </dd>
           </div>
           <div v-if="stats.mostVisitedCountry">
-            <dt>Pays le plus visité</dt>
+            <dt>{{ t('stats.mostVisited') }}</dt>
             <dd>
               <span :class="`fi fi-${stats.mostVisitedCountry.code.toLowerCase()}`" aria-hidden="true" />
-              {{ nameOf(stats.mostVisitedCountry.code) }}, {{ stats.mostVisitedCountry.trips }} voyages
+              {{ t('stats.mostVisitedValue', { name: nameOf(stats.mostVisitedCountry.code), n: stats.mostVisitedCountry.trips }, stats.mostVisitedCountry.trips) }}
             </dd>
           </div>
           <div v-if="stats.extremes.north">
-            <dt>Point le plus au nord</dt>
-            <dd>{{ stats.extremes.north.name }}, {{ String(stats.extremes.north.lat.toFixed(1)).replace('.', ',') }}° N</dd>
+            <dt>{{ t('stats.north') }}</dt>
+            <dd>{{ stats.extremes.north.name }}, {{ fmt1(stats.extremes.north.lat) }}° N</dd>
           </div>
           <div v-if="stats.extremes.south && stats.extremes.south.name !== stats.extremes.north?.name">
-            <dt>Point le plus au sud</dt>
+            <dt>{{ t('stats.south') }}</dt>
             <dd>
               {{ stats.extremes.south.name }},
-              {{ String(Math.abs(stats.extremes.south.lat).toFixed(1)).replace('.', ',') }}° {{ stats.extremes.south.lat >= 0 ? 'N' : 'S' }}
+              {{ fmt1(Math.abs(stats.extremes.south.lat)) }}° {{ stats.extremes.south.lat >= 0 ? 'N' : 'S' }}
             </dd>
           </div>
         </dl>
         <p v-if="!stats.tripWithMostCountries && !stats.longestTrip" class="empty">
-          Termine un voyage avec des étapes et des dates pour voir tes records.
+          {{ t('stats.recordsEmpty') }}
         </p>
       </section>
 
       <section class="panel panel--wide">
-        <h2>Mes pays</h2>
+        <h2>{{ t('stats.myCountries') }}</h2>
         <p v-if="!countriesSorted.length" class="empty">
-          Marque des pays sur <NuxtLink to="/">ton atlas</NuxtLink> pour remplir cette liste.
+          <i18n-t keypath="stats.myCountriesEmpty" tag="span"><template #link><NuxtLink to="/">{{ t('stats.yourAtlas') }}</NuxtLink></template></i18n-t>
         </p>
         <ul v-else class="flags">
           <li v-for="code in countriesSorted" :key="code">

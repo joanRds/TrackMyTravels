@@ -1,19 +1,19 @@
 // Remplace la bulle de validation du navigateur (« Veuillez renseigner ce champ ») par un message
-// sous le champ, en français. Les formulaires gardent leurs attributs HTML (required, type="email",
+// sous le champ, dans la langue de l'interface. Les formulaires gardent leurs attributs HTML (required, type="email",
 // minlength…) : le navigateur bloque l'envoi, on affiche seulement l'erreur à notre façon.
 const ERROR_CLASS = 'field-error'
 
 function messageFor(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) {
   const v = el.validity
-  if (v.valueMissing) return el instanceof HTMLInputElement && el.type === 'checkbox' ? 'Coche cette case pour continuer.' : 'Ce champ est obligatoire.'
-  if (v.typeMismatch && el instanceof HTMLInputElement && el.type === 'email') return 'Saisis une adresse e-mail valide, par exemple nom@exemple.fr.'
-  if (v.typeMismatch) return 'Cette valeur n’a pas le bon format.'
-  if (v.tooShort && 'minLength' in el) return `Il faut au moins ${el.minLength} caractères.`
-  if (v.tooLong && 'maxLength' in el) return `Au plus ${el.maxLength} caractères.`
-  if (v.rangeUnderflow) return 'Cette valeur est trop petite.'
-  if (v.rangeOverflow) return 'Cette valeur est trop grande.'
-  if (v.stepMismatch || v.badInput) return 'Cette valeur n’est pas valide.'
-  return 'Ce champ n’est pas valide.'
+  if (v.valueMissing) return tr(el instanceof HTMLInputElement && el.type === 'checkbox' ? 'validation.checkbox' : 'validation.required')
+  if (v.typeMismatch && el instanceof HTMLInputElement && el.type === 'email') return tr('validation.email')
+  if (v.typeMismatch) return tr('validation.format')
+  if (v.tooShort && 'minLength' in el) return tr('validation.tooShort', { n: el.minLength })
+  if (v.tooLong && 'maxLength' in el) return tr('validation.tooLong', { n: el.maxLength })
+  if (v.rangeUnderflow) return tr('validation.tooSmall')
+  if (v.rangeOverflow) return tr('validation.tooBig')
+  if (v.stepMismatch || v.badInput) return tr('validation.invalid')
+  return tr('validation.field')
 }
 
 // Le bloc du champ (UFormField) : l'ancêtre qui contient aussi son libellé, sinon le plus haut [data-slot="root"].

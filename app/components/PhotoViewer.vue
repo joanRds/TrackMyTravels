@@ -17,12 +17,13 @@ const emit = defineEmits<{
 const photo = computed(() => props.photos[props.index]!)
 const caption = ref('')
 const error = ref('')
+const { t } = useI18n()
 const confirm = useConfirm()
 const toast = useToast()
 // Pendant une confirmation, le clavier appartient à la modale.
 const confirming = ref(false)
 const stepItems = computed(() => [
-  { label: 'Aucune étape', value: 'none' },
+  { label: t('photo.noStep'), value: 'none' },
   ...props.steps.map((s, i) => ({ label: `${i + 1}. ${s.name}`, value: s.id })),
 ])
 const stepName = (id: string | null) => props.steps.find((s) => s.id === id)?.name
@@ -43,7 +44,7 @@ async function save(body: Partial<Pick<Photo, 'caption' | 'stepId'>>) {
     Object.assign(photo.value, body)
     emit('changed')
   } catch (e) {
-    error.value = apiError(e, 'La modification n’a pas pu être enregistrée. Réessaie.')
+    error.value = apiError(e, t('photo.saveError'))
   }
 }
 
@@ -54,11 +55,11 @@ function saveCaption() {
 
 async function remove() {
   confirming.value = true
-  const ok = await confirm({ title: 'Supprimer cette photo ?', description: 'C’est définitif.', confirmLabel: 'Supprimer la photo', danger: true })
+  const ok = await confirm({ title: t('photo.deleteTitle'), description: t('photo.final'), confirmLabel: t('photo.delete'), danger: true })
   confirming.value = false
   if (!ok) return
   await $fetch(`/api/photos/${photo.value.id}`, { method: 'DELETE' })
-  toast.add({ title: 'Photo supprimée', color: 'neutral', icon: 'i-lucide-trash-2' })
+  toast.add({ title: t('photo.deleted'), color: 'neutral', icon: 'i-lucide-trash-2' })
   if (props.photos.length <= 1) emit('close')
   else if (props.index >= props.photos.length - 1) emit('navigate', props.index - 1)
   emit('changed')
@@ -85,27 +86,27 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="viewer" role="dialog" aria-modal="true" aria-label="Photo" @click.self="emit('close')">
+  <div class="viewer" role="dialog" aria-modal="true" :aria-label="t('photo.dialog')" @click.self="emit('close')">
     <div class="stage" @click.self="emit('close')">
-      <UButton v-if="index > 0" class="nav nav--prev" color="neutral" variant="solid" size="xl" icon="i-lucide-chevron-left" aria-label="Photo précédente" @click="prev" />
-      <img :key="photo.id" :src="photoUrl(photo, 'large')" :alt="photo.caption ?? 'Photo du voyage'" :width="photo.width ?? undefined" :height="photo.height ?? undefined">
-      <UButton v-if="index < photos.length - 1" class="nav nav--next" color="neutral" variant="solid" size="xl" icon="i-lucide-chevron-right" aria-label="Photo suivante" @click="next" />
+      <UButton v-if="index > 0" class="nav nav--prev" color="neutral" variant="solid" size="xl" icon="i-lucide-chevron-left" :aria-label="t('photo.prev')" @click="prev" />
+      <img :key="photo.id" :src="photoUrl(photo, 'large')" :alt="photo.caption ?? t('photo.alt')" :width="photo.width ?? undefined" :height="photo.height ?? undefined">
+      <UButton v-if="index < photos.length - 1" class="nav nav--next" color="neutral" variant="solid" size="xl" icon="i-lucide-chevron-right" :aria-label="t('photo.next')" @click="next" />
     </div>
 
     <aside class="side">
       <div class="side-head">
-        <p class="count">{{ index + 1 }} sur {{ photos.length }}</p>
-        <UButton color="neutral" variant="ghost" icon="i-lucide-x" label="Fermer" autofocus @click="emit('close')" />
+        <p class="count">{{ t('photo.count', { n: index + 1, total: photos.length }) }}</p>
+        <UButton color="neutral" variant="ghost" icon="i-lucide-x" :label="t('photo.close')" autofocus @click="emit('close')" />
       </div>
 
-      <p v-if="photo.takenAt" class="when">Prise le {{ formatPhotoDate(photo.takenAt) }}</p>
-      <p v-if="photo.lat != null" class="where">Position GPS enregistrée, visible sur la carte.</p>
+      <p v-if="photo.takenAt" class="when">{{ t('photo.takenOn', { date: formatPhotoDate(photo.takenAt) }) }}</p>
+      <p v-if="photo.lat != null" class="where">{{ t('photo.gps') }}</p>
 
-      <UFormField label="Légende">
-        <UTextarea v-model="caption" :rows="3" autoresize placeholder="Ce qu’il se passait ce jour-là…" class="w-full" @blur="saveCaption" />
+      <UFormField :label="t('photo.caption')">
+        <UTextarea v-model="caption" :rows="3" autoresize :placeholder="t('photo.captionPlaceholder')" class="w-full" @blur="saveCaption" />
       </UFormField>
 
-      <UFormField label="Étape">
+      <UFormField :label="t('photo.step')">
         <USelect
           :model-value="photo.stepId ?? 'none'"
           :items="stepItems"
@@ -119,11 +120,11 @@ onBeforeUnmount(() => {
       <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
 
       <div class="actions">
-        <UButton v-if="coverPhotoId !== photo.id" color="neutral" variant="outline" icon="i-lucide-image" label="Utiliser en couverture" @click="emit('setCover', photo.id)" />
-        <UBadge v-else color="primary" variant="subtle" icon="i-lucide-star" label="Couverture du voyage" />
-        <UButton color="error" variant="ghost" icon="i-lucide-trash-2" label="Supprimer la photo" @click="remove" />
+        <UButton v-if="coverPhotoId !== photo.id" color="neutral" variant="outline" icon="i-lucide-image" :label="t('photo.useCover')" @click="emit('setCover', photo.id)" />
+        <UBadge v-else color="primary" variant="subtle" icon="i-lucide-star" :label="t('photo.cover')" />
+        <UButton color="error" variant="ghost" icon="i-lucide-trash-2" :label="t('photo.delete')" @click="remove" />
       </div>
-      <p v-if="!stepName(photo.stepId)" class="hint">Choisis une étape pour la ranger dans l’itinéraire.</p>
+      <p v-if="!stepName(photo.stepId)" class="hint">{{ t('photo.pickStep') }}</p>
     </aside>
   </div>
 </template>

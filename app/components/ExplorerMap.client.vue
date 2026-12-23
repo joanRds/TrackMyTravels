@@ -143,7 +143,7 @@ onBeforeUnmount(() => map?.remove())
 </script>
 
 <template>
-  <div ref="el" class="explorer-map" role="application" aria-label="Globe pour explorer les pays" />
+  <div ref="el" class="explorer-map" role="application" :aria-label="tr('explorer.globe')" />
 </template>
 
 <style scoped>

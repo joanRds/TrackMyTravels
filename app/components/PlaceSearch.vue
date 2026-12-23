@@ -46,12 +46,13 @@ async function search(query: string) {
   }
 }
 
-const countryName = (code: string | null) => props.countries.find((c) => c.code === code)?.name ?? code ?? ''
+const { t } = useI18n()
+const nameOfCountry = (code: string | null) => (code ? countryName(code, props.countries.find((c) => c.code === code)?.name) : '')
 
 const items = computed(() =>
   suggestions.value.map((s) => ({
     label: s.name,
-    description: [s.detail, countryName(s.countryCode)].filter(Boolean).join(', '),
+    description: [s.detail, nameOfCountry(s.countryCode)].filter(Boolean).join(', '),
     countryCode: s.countryCode,
     online: s.source === 'online',
     onSelect: () => {
@@ -73,7 +74,7 @@ const items = computed(() =>
     :loading="loading"
     :ui="{ trailing: 'hidden' }"
     icon="i-lucide-search"
-    placeholder="Tape les premières lettres : Kyo, Cinque Terre, Refuge du Goûter…"
+    :placeholder="t('place.placeholder')"
     required
     maxlength="200"
     class="w-full"
@@ -83,10 +84,10 @@ const items = computed(() =>
       <UIcon v-else name="i-lucide-map-pin" class="flag" />
     </template>
     <template #item-trailing="{ item }">
-      <UIcon v-if="item.online" name="i-lucide-globe" class="text-dimmed size-4" aria-label="Trouvé en ligne" />
+      <UIcon v-if="item.online" name="i-lucide-globe" class="text-dimmed size-4" :aria-label="t('place.online')" />
     </template>
     <template #empty>
-      {{ name.trim().length < 2 ? 'Tape au moins deux lettres.' : 'Aucun lieu trouvé. Tu peux garder ce nom et cliquer sur la carte.' }}
+      {{ name.trim().length < 2 ? t('place.tooShort') : t('place.none') }}
     </template>
   </UInputMenu>
 </template>

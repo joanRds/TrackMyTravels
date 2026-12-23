@@ -102,57 +102,57 @@ export interface TripSummary extends Trip {
 
 // Libellés et icônes : les mêmes servent sur la carte, dans la liste des étapes et dans les stats.
 export const transports: Record<Transport, { label: string; icon: string }> = {
-  plane: { label: 'En avion', icon: 'i-lucide-plane' },
-  train: { label: 'En train', icon: 'i-lucide-train-front' },
-  bus: { label: 'En bus', icon: 'i-lucide-bus' },
-  car: { label: 'En voiture', icon: 'i-lucide-car' },
-  boat: { label: 'En bateau', icon: 'i-lucide-ship' },
-  bike: { label: 'À vélo', icon: 'i-lucide-bike' },
-  walk: { label: 'À pied', icon: 'i-lucide-footprints' },
-  other: { label: 'Autre transport', icon: 'i-lucide-route' },
+  plane: { get label() { return tr('transport.plane') }, icon: 'i-lucide-plane' },
+  train: { get label() { return tr('transport.train') }, icon: 'i-lucide-train-front' },
+  bus: { get label() { return tr('transport.bus') }, icon: 'i-lucide-bus' },
+  car: { get label() { return tr('transport.car') }, icon: 'i-lucide-car' },
+  boat: { get label() { return tr('transport.boat') }, icon: 'i-lucide-ship' },
+  bike: { get label() { return tr('transport.bike') }, icon: 'i-lucide-bike' },
+  walk: { get label() { return tr('transport.walk') }, icon: 'i-lucide-footprints' },
+  other: { get label() { return tr('transport.other') }, icon: 'i-lucide-route' },
 }
 
 export const placeKinds: Record<PlaceKind, string> = {
-  visit: 'À visiter',
-  restaurant: 'Restaurant',
-  activity: 'Activité',
-  other: 'Autre',
+  get visit() { return tr('placeKind.visit') },
+  get restaurant() { return tr('placeKind.restaurant') },
+  get activity() { return tr('placeKind.activity') },
+  get other() { return tr('placeKind.other') },
 }
 
-const dayFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-const dayMonthFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const dayFmt = () => dateFmt({ day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const dayMonthFmt = () => dateFmt({ day: 'numeric', month: 'long', timeZone: 'UTC' })
+const utc = (d: string) => new Date(`${d}T00:00:00Z`)
 
 export function formatDate(d: string | null) {
-  return d ? dayFmt.format(new Date(`${d}T00:00:00Z`)) : ''
+  return d ? dayFmt().format(utc(d)) : ''
 }
 
 // « du 2 au 14 avril 2027 », « à partir du 2 avril 2027 », ou rien.
 export function formatRange(start: string | null, end: string | null) {
   if (start && end) {
-    const s = new Date(`${start}T00:00:00Z`)
-    const e = new Date(`${end}T00:00:00Z`)
-    if (start === end) return `le ${dayFmt.format(s)}`
-    if (s.getUTCFullYear() === e.getUTCFullYear()) return `du ${dayMonthFmt.format(s)} au ${dayFmt.format(e)}`
-    return `du ${dayFmt.format(s)} au ${dayFmt.format(e)}`
+    const s = utc(start)
+    const e = utc(end)
+    if (start === end) return tr('range.on', { date: dayFmt().format(s) })
+    const from = s.getUTCFullYear() === e.getUTCFullYear() ? dayMonthFmt().format(s) : dayFmt().format(s)
+    return tr('range.fromTo', { from, to: dayFmt().format(e) })
   }
-  if (start) return `à partir du ${dayFmt.format(new Date(`${start}T00:00:00Z`))}`
-  if (end) return `jusqu’au ${dayFmt.format(new Date(`${end}T00:00:00Z`))}`
+  if (start) return tr('range.from', { date: dayFmt().format(utc(start)) })
+  if (end) return tr('range.until', { date: dayFmt().format(utc(end)) })
   return ''
 }
 
 // Message d'erreur lisible depuis une réponse de l'API.
 export function apiError(e: unknown, fallback: string) {
   const msg = (e as { data?: { statusMessage?: string } })?.data?.statusMessage
-  return msg ?? fallback
+  return msg ? translateServerMessage(msg) : fallback
 }
 
-const dateTimeFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
 // Les dates des photos sont l'heure locale de l'appareil, enregistrée telle quelle.
 export function formatPhotoDate(d: string | null) {
-  return d ? dateTimeFmt.format(new Date(d)) : ''
+  return d ? dateFmt({ day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(new Date(d)) : ''
 }
 
-export const moodLabels = ['Pas terrible', 'Bof', 'Bien', 'Très bien', 'Génial'] as const
+export const moodLabel = (n: number) => tr(`mood.${n}`)
 
 // Icône d'après le code météo WMO (Open-Meteo).
 export function weatherIcon(code: number) {
@@ -166,10 +166,10 @@ export function weatherIcon(code: number) {
 }
 
 export function weatherSummary(w: StepWeather) {
-  const temps = w.tMin === w.tMax ? `${Math.round(w.tMax)} °C` : `${Math.round(w.tMin)} à ${Math.round(w.tMax)} °C`
-  const rain = w.rainyDays === 0 ? 'pas de pluie' : `pluie ${w.rainyDays} jour${w.rainyDays > 1 ? 's' : ''} sur ${w.days}`
+  const temps = w.tMin === w.tMax ? `${Math.round(w.tMax)} °C` : tr('weather.range', { min: Math.round(w.tMin), max: Math.round(w.tMax) })
+  const rain = w.rainyDays === 0 ? tr('weather.dry') : tr('weather.rain', { days: w.rainyDays, total: w.days }, w.rainyDays)
   return `${temps}, ${rain}`
 }
 
 export const formatMoney = (n: number, currency = 'EUR') =>
-  new Intl.NumberFormat('fr-FR', { style: 'currency', currency, maximumFractionDigits: n % 1 === 0 ? 0 : 2 }).format(n)
+  numFmt({ style: 'currency', currency, maximumFractionDigits: n % 1 === 0 ? 0 : 2 }).format(n)

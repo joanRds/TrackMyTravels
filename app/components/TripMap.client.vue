@@ -147,7 +147,7 @@ function renderMarkers() {
     const node = document.createElement('button')
     node.type = 'button'
     node.className = 'step-marker' + (s.id === props.activeStepId ? ' is-active' : '')
-    node.setAttribute('aria-label', `Étape ${n} : ${s.name}`)
+    node.setAttribute('aria-label', tr('map.stepAria', { n, name: s.name }))
     const num = document.createElement('span')
     num.className = 'step-num'
     num.textContent = String(n)
@@ -173,7 +173,7 @@ function renderPhotos() {
       const node = document.createElement('button')
       node.type = 'button'
       node.className = 'photo-marker'
-      node.setAttribute('aria-label', p.caption ? `Photo : ${p.caption}` : 'Ouvrir la photo')
+      node.setAttribute('aria-label', p.caption ? tr('photo.withCaption', { caption: p.caption }) : tr('photo.open'))
       node.style.backgroundImage = `url(${photoUrl(p)})`
       node.addEventListener('click', (e) => {
         e.stopPropagation()
@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="el" class="trip-map" :class="{ 'with-num': showNumbers, 'with-name': showNames }" role="application" aria-label="Carte de l’itinéraire" />
+  <div ref="el" class="trip-map" :class="{ 'with-num': showNumbers, 'with-name': showNames }" role="application" :aria-label="tr('map.itinerary')" />
 </template>
 
 <style scoped>

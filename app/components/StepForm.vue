@@ -37,6 +37,7 @@ const emit = defineEmits<{
   locate: [pos: { lat: number; lng: number; countryCode: string | null }]
 }>()
 
+const { t } = useI18n()
 const form = reactive<StepPayload>({
   name: props.step?.name ?? '',
   countryCode: props.step?.countryCode ?? null,
@@ -102,12 +103,12 @@ const countryItems = computed(() => props.countries.map((c) => ({ label: c.name,
 const transportItems = computed(() =>
   (Object.keys(transports) as Transport[]).map((k) => ({ label: transports[k].label, value: k, icon: transports[k].icon })),
 )
-const countryName = computed(() => props.countries.find((c) => c.code === form.countryCode)?.name)
+const selectedCountry = computed(() => props.countries.find((c) => c.code === form.countryCode)?.name)
 </script>
 
 <template>
   <form class="form step-form" @submit.prevent="submit">
-    <UFormField label="Lieu" required>
+    <UFormField :label="t('stepForm.place')" required>
       <PlaceSearch v-model="form.name" :countries="countries" @choose="choosePlace" />
     </UFormField>
 
@@ -115,24 +116,24 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
       <template v-if="form.lat != null">
         <span class="flex items-center gap-2">
           <UIcon name="i-lucide-map-pin" />
-          Placée sur la carte<template v-if="countryName"> ({{ countryName }})</template>.
+          {{ t('stepForm.placed') }}<template v-if="selectedCountry"> ({{ selectedCountry }})</template>.
         </span>
-        <UButton color="neutral" variant="ghost" size="sm" label="Retirer la position" @click="clearPosition" />
+        <UButton color="neutral" variant="ghost" size="sm" :label="t('stepForm.retire')" @click="clearPosition" />
       </template>
       <span v-else class="flex items-center gap-2">
         <UIcon name="i-lucide-mouse-pointer-click" />
-        Choisis une suggestion ou clique sur la carte pour placer l’étape.
+        {{ t('stepForm.hint') }}
       </span>
     </div>
 
     <div class="pair">
-      <UFormField label="Pays">
+      <UFormField :label="t('stepForm.country')">
         <USelectMenu
           v-model="form.countryCode"
           :items="countryItems"
           value-key="value"
-          placeholder="Non précisé"
-          :search-input="{ placeholder: 'Rechercher un pays…' }"
+          :placeholder="t('stepForm.unspecified')"
+          :search-input="{ placeholder: t('stepForm.countrySearch') }"
           clear
           class="w-full"
         >
@@ -144,13 +145,13 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
           </template>
         </USelectMenu>
       </UFormField>
-      <UFormField label="Pour y aller">
+      <UFormField :label="t('stepForm.transport')">
         <USelect
           :model-value="form.transport ?? undefined"
           @update:model-value="form.transport = $event ?? null"
           :items="transportItems"
           value-key="value"
-          placeholder="Non précisé"
+          :placeholder="t('stepForm.unspecified')"
           :icon="form.transport ? transports[form.transport].icon : 'i-lucide-route'"
           class="w-full"
         />
@@ -158,28 +159,28 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
     </div>
 
     <div v-if="form.transport === 'plane'" class="pair">
-      <UFormField label="Compagnie" hint="facultatif">
+      <UFormField :label="t('stepForm.airline')" :hint="t('stepForm.optional')">
         <USelectMenu
           v-model="form.airline"
           :items="airlineItems"
           value-key="value"
-          placeholder="Choisir une compagnie"
+          :placeholder="t('stepForm.airlinePick')"
           icon="i-lucide-plane"
-          :search-input="{ placeholder: 'Rechercher une compagnie…' }"
+          :search-input="{ placeholder: t('stepForm.airlineSearch') }"
           clear
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Numéro de vol" hint="facultatif">
+      <UFormField :label="t('stepForm.flight')" :hint="t('stepForm.optional')">
         <UInput v-model="form.flightNumber" maxlength="12" placeholder="AF1234" class="w-full uppercase" />
       </UFormField>
     </div>
 
     <div class="pair">
-      <UFormField label="Arrivée" hint="facultatif">
+      <UFormField :label="t('stepForm.arrival')" :hint="t('stepForm.optional')">
         <DateField v-model="form.arrivalDate" :min="arrivalMin" :max="tripEnd" :start="tripStart" />
       </UFormField>
-      <UFormField label="Départ" hint="facultatif">
+      <UFormField :label="t('stepForm.departure')" :hint="t('stepForm.optional')">
         <DateField v-model="form.departureDate" :min="departureMin" :max="tripEnd" :start="form.arrivalDate || tripStart" />
         <UButton
           v-if="form.arrivalDate && form.departureDate !== form.arrivalDate"
@@ -187,7 +188,7 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
           variant="link"
           size="xs"
           icon="i-lucide-copy"
-          label="Même jour que l’arrivée"
+          :label="t('stepForm.sameDay')"
           class="px-0 mt-1"
           @click="form.departureDate = form.arrivalDate"
         />
@@ -195,30 +196,30 @@ const countryName = computed(() => props.countries.find((c) => c.code === form.c
     </div>
 
     <div class="pair">
-      <UFormField label="Hébergement" hint="facultatif">
-        <UInput v-model="form.accommodationName" maxlength="200" placeholder="Nom de l’hôtel" icon="i-lucide-bed-double" class="w-full" />
+      <UFormField :label="t('stepForm.lodging')" :hint="t('stepForm.optional')">
+        <UInput v-model="form.accommodationName" maxlength="200" :placeholder="t('stepForm.lodgingName')" icon="i-lucide-bed-double" class="w-full" />
       </UFormField>
-      <UFormField label="Adresse" hint="facultatif">
+      <UFormField :label="t('stepForm.address')" :hint="t('stepForm.optional')">
         <UInput v-model="form.accommodationAddress" maxlength="500" class="w-full" />
       </UFormField>
     </div>
 
-    <UFormField label="Notes pratiques" hint="facultatif">
-      <UTextarea v-model="form.notes" :rows="2" autoresize placeholder="Horaires, réservations, codes…" class="w-full" />
+    <UFormField :label="t('stepForm.notes')" :hint="t('stepForm.optional')">
+      <UTextarea v-model="form.notes" :rows="2" autoresize :placeholder="t('stepForm.notesPlaceholder')" class="w-full" />
     </UFormField>
 
-    <UFormField label="Humeur" hint="facultatif">
+    <UFormField :label="t('stepForm.mood')" :hint="t('stepForm.optional')">
       <MoodPicker v-model="form.mood" />
     </UFormField>
 
-    <UFormField label="Journal" hint="facultatif">
-      <UTextarea v-model="form.journal" :rows="5" autoresize maxlength="20000" placeholder="Ce que tu as vu, mangé, ressenti…" class="w-full" />
+    <UFormField :label="t('stepForm.journal')" :hint="t('stepForm.optional')">
+      <UTextarea v-model="form.journal" :rows="5" autoresize maxlength="20000" :placeholder="t('stepForm.journalPlaceholder')" class="w-full" />
     </UFormField>
 
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
     <div class="actions">
-      <UButton type="submit" :loading="saving" :label="step ? 'Enregistrer l’étape' : 'Ajouter l’étape'" />
-      <UButton color="neutral" variant="ghost" label="Annuler" @click="emit('cancel')" />
+      <UButton type="submit" :loading="saving" :label="step ? t('stepForm.save') : t('stepForm.add')" />
+      <UButton color="neutral" variant="ghost" :label="t('stepForm.cancel')" @click="emit('cancel')" />
     </div>
   </form>
 </template>

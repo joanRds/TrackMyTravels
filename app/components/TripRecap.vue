@@ -5,6 +5,7 @@ import type { TripDetail } from '~/composables/useTravel'
 const props = defineProps<{ trip: TripDetail; shapes: CountryCollection | null | undefined }>()
 const open = defineModel<boolean>('open', { default: false })
 
+const { t } = useI18n()
 const options = useLabelPrefs('recap')
 // Étapes retirées de l'image (toutes incluses par défaut).
 const excluded = ref(new Set<string>())
@@ -33,7 +34,7 @@ async function generate() {
     if (url.value) URL.revokeObjectURL(url.value)
     url.value = URL.createObjectURL(blob.value)
   } catch {
-    error.value = 'L’image n’a pas pu être créée. Réessaie dans un instant.'
+    error.value = t('recap.error')
   } finally {
     loading.value = false
   }
@@ -74,14 +75,14 @@ async function share() {
 </script>
 
 <template>
-  <UModal v-model:open="open" title="Récapitulatif du voyage" description="Une image verticale, au format story, à enregistrer ou à partager." :ui="{ content: 'max-w-md' }">
+  <UModal v-model:open="open" :title="t('recap.title')" :description="t('recap.desc')" :ui="{ content: 'max-w-md' }">
     <template #body>
       <div class="options">
-        <USwitch v-model="options.numbers" label="Numéros d’étape" size="sm" />
-        <USwitch v-model="options.names" label="Noms des lieux" size="sm" />
+        <USwitch v-model="options.numbers" :label="t('recap.numbers')" size="sm" />
+        <USwitch v-model="options.names" :label="t('recap.names')" size="sm" />
       </div>
       <details v-if="trip.steps.length > 1" class="steps-pick">
-        <summary>Étapes dans l’image ({{ includedCount }} sur {{ trip.steps.length }})</summary>
+        <summary>{{ t('recap.stepsInImage', { n: includedCount, total: trip.steps.length }) }}</summary>
         <ul>
           <li v-for="(s, i) in trip.steps" :key="s.id">
             <UCheckbox
@@ -95,16 +96,16 @@ async function share() {
         </ul>
       </details>
       <div class="preview">
-        <img v-if="url" :src="url" :alt="`Récapitulatif de ${trip.title}`" class="story">
+        <img v-if="url" :src="url" :alt="t('recap.alt', { title: trip.title })" class="story">
         <div v-else-if="error" class="state">{{ error }}</div>
-        <div v-else class="state"><UIcon name="i-lucide-loader-circle" class="spin" /> Création de l’image…</div>
+        <div v-else class="state"><UIcon name="i-lucide-loader-circle" class="spin" /> {{ t('recap.creating') }}</div>
       </div>
     </template>
     <template #footer>
-      <UButton icon="i-lucide-download" label="Télécharger" :disabled="!blob" @click="download" />
-      <UButton v-if="canShare" color="neutral" variant="outline" icon="i-lucide-share-2" label="Partager" :disabled="!blob" @click="share" />
-      <UButton v-if="error" color="neutral" variant="outline" label="Réessayer" @click="generate" />
-      <UButton color="neutral" variant="ghost" label="Fermer" @click="open = false" />
+      <UButton icon="i-lucide-download" :label="t('recap.download')" :disabled="!blob" @click="download" />
+      <UButton v-if="canShare" color="neutral" variant="outline" icon="i-lucide-share-2" :label="t('recap.share')" :disabled="!blob" @click="share" />
+      <UButton v-if="error" color="neutral" variant="outline" :label="t('recap.retry')" @click="generate" />
+      <UButton color="neutral" variant="ghost" :label="t('recap.close')" @click="open = false" />
     </template>
   </UModal>
 </template>

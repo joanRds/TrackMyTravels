@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import 'flag-icons/css/flag-icons.min.css'
 import type { AtlasRoute } from '~/components/AtlasMap.client.vue'
-import { continentsFr, type CountriesState } from '~/composables/useCountries'
+import { continentName, type CountriesState } from '~/composables/useCountries'
 import { formatDate, transports, type Transport } from '~/composables/useTravel'
 
-useHead({ title: 'Mon atlas · TrackMyTravels' })
+const { t } = useI18n()
+useHead(() => ({ title: `${t('atlas.title')} · TrackMyTravels` }))
 
 const { data: shapes } = useCountryShapes()
 const { data: state, refresh } = await useFetch<CountriesState>('/api/countries', {
@@ -30,7 +31,7 @@ const route = useRoute()
 const transportFilter = computed(() => (typeof route.query.transport === 'string' ? route.query.transport : null))
 const transportLabel = computed(() => {
   const m = transportFilter.value
-  return m && m in transports ? transports[m as Transport].label : 'Transport non précisé'
+  return m && m in transports ? transports[m as Transport].label : t('transport.unknown')
 })
 const transportIcon = computed(() => {
   const m = transportFilter.value
@@ -49,11 +50,11 @@ const toast = useToast()
 
 const countryIndex = computed(() => {
   const m = new Map<string, { code: string; name: string; continent: string }>()
-  for (const f of shapes.value?.features ?? []) m.set(f.properties.code, f.properties)
+  for (const f of shapes.value?.features ?? []) m.set(f.properties.code, { ...f.properties, name: countryName(f.properties.code, f.properties.name) })
   return m
 })
 const allCountries = computed(() =>
-  [...countryIndex.value.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+  [...countryIndex.value.values()].sort((a, b) => localeSort(a.name, b.name)),
 )
 
 const visitedSet = computed(() => new Set([...state.value.manual, ...state.value.fromTrips]))
@@ -71,14 +72,14 @@ const continentsVisited = computed(() => {
 const byContinent = computed(() => {
   const groups = new Map<string, string[]>()
   for (const code of visitedSet.value) {
-    const cont = continentsFr[countryIndex.value.get(code)?.continent ?? ''] ?? 'Autres'
+    const cont = continentName(countryIndex.value.get(code)?.continent ?? '')
     groups.set(cont, [...(groups.get(cont) ?? []), code])
   }
   return [...groups.entries()]
-    .sort(([a], [b]) => a.localeCompare(b, 'fr'))
+    .sort(([a], [b]) => localeSort(a, b))
     .map(([continent, codes]) => ({
       continent,
-      codes: codes.sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'fr')),
+      codes: codes.sort((a, b) => localeSort(nameOf(a), nameOf(b))),
     }))
 })
 
@@ -96,36 +97,34 @@ const selectedInfo = computed(() => {
 
 const visitedLine = computed(() => {
   const n = visitedSet.value.size
-  if (n === 0) return 'Aucun pays visité pour l’instant. Clique sur un pays de la carte pour le marquer.'
-  const pays = n === 1 ? '1 pays' : `${n} pays`
-  const cont = continentsVisited.value === 1 ? '1 continent' : `${continentsVisited.value} continents`
-  return `Tu as visité ${pays} sur ${cont}.`
+  if (n === 0) return t('atlas.none')
+  return t('atlas.visited', { countries: t('atlas.countries', { n }, n), continents: t('atlas.continents', { n: continentsVisited.value }, continentsVisited.value) })
 })
 const plannedLine = computed(() => {
   const n = state.value.planned.length
   if (n === 0) return ''
-  return n === 1 ? '1 autre pays est prévu.' : `${n} autres pays sont prévus.`
+  return t('atlas.planned', { n }, n)
 })
 
 function failed(message: string) {
-  toast.add({ title: message, description: 'Vérifie que le serveur tourne, puis réessaie.', color: 'error', icon: 'i-lucide-circle-alert' })
+  toast.add({ title: message, description: t('atlas.failedDesc'), color: 'error', icon: 'i-lucide-circle-alert' })
 }
 async function mark(code: string) {
   try {
     await $fetch(`/api/countries/${code}`, { method: 'PUT' })
     await refresh()
-    toast.add({ title: `${nameOf(code)} ajouté à tes pays visités`, color: 'primary', icon: 'i-lucide-check' })
+    toast.add({ title: t('atlas.added', { name: nameOf(code) }), color: 'primary', icon: 'i-lucide-check' })
   } catch {
-    failed(`Impossible de marquer ${nameOf(code)}`)
+    failed(t('atlas.markFailed', { name: nameOf(code) }))
   }
 }
 async function unmark(code: string) {
   try {
     await $fetch(`/api/countries/${code}`, { method: 'DELETE' })
     await refresh()
-    toast.add({ title: `${nameOf(code)} retiré de tes pays visités`, color: 'neutral', icon: 'i-lucide-undo-2' })
+    toast.add({ title: t('atlas.removed', { name: nameOf(code) }), color: 'neutral', icon: 'i-lucide-undo-2' })
   } catch {
-    failed(`Impossible de retirer ${nameOf(code)}`)
+    failed(t('atlas.unmarkFailed', { name: nameOf(code) }))
   }
 }
 
@@ -160,60 +159,60 @@ watch(picked, (code) => {
       />
       <div v-if="transportFilter" class="transport-filter" role="status">
         <UIcon :name="transportIcon" class="transport-filter-icon" aria-hidden="true" />
-        <span><strong>{{ transportLabel }}</strong> · {{ legs.length }} {{ legs.length > 1 ? 'trajets' : 'trajet' }}</span>
-        <UButton size="xs" color="neutral" variant="outline" label="Liste" icon="i-lucide-list" @click="legsOpen = true" />
-        <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-x" aria-label="Retirer le filtre" @click="clearTransport" />
+        <span><strong>{{ transportLabel }}</strong> · {{ t('atlas.trips', { n: legs.length }, legs.length) }}</span>
+        <UButton size="xs" color="neutral" variant="outline" :label="t('atlas.list')" icon="i-lucide-list" @click="legsOpen = true" />
+        <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-x" :aria-label="t('atlas.removeFilter')" @click="clearTransport" />
       </div>
       <div v-else-if="routes.length" class="map-options">
-        <USwitch v-model="showRoutes" label="Afficher les trajets" size="sm" />
-        <USwitch v-if="showRoutes" v-model="showDetail" label="Détail des étapes" size="sm" />
+        <USwitch v-model="showRoutes" :label="t('atlas.showRoutes')" size="sm" />
+        <USwitch v-if="showRoutes" v-model="showDetail" :label="t('atlas.showDetail')" size="sm" />
       </div>
     </div>
 
     <aside class="panel">
-      <h1>Mon atlas</h1>
+      <h1>{{ t('atlas.title') }}</h1>
       <p class="summary">
         {{ visitedLine }}
         <span v-if="plannedLine" class="planned-line">{{ plannedLine }}</span>
       </p>
 
-      <ul class="legend" aria-label="Légende de la carte">
-        <li><span class="swatch swatch--visited" />Visité</li>
-        <li><span class="swatch swatch--planned" />Prévu</li>
-        <li><span class="swatch swatch--none" />Pas encore</li>
+      <ul class="legend" :aria-label="t('atlas.legend')">
+        <li><span class="swatch swatch--visited" />{{ t('atlas.legendVisited') }}</li>
+        <li><span class="swatch swatch--planned" />{{ t('atlas.legendPlanned') }}</li>
+        <li><span class="swatch swatch--none" />{{ t('atlas.legendNone') }}</li>
       </ul>
 
       <section v-if="selectedInfo" class="selection" aria-live="polite">
         <h2>{{ selectedInfo.name }}</h2>
-        <p v-if="selectedInfo.fromTrips">Visité pendant un de tes voyages.</p>
-        <p v-else-if="selectedInfo.manual">Tu l’as marqué comme visité.</p>
-        <p v-else-if="selectedInfo.planned">Prévu dans un prochain voyage.</p>
-        <p v-else>Pas encore visité.</p>
+        <p v-if="selectedInfo.fromTrips">{{ t('atlas.fromTrips') }}</p>
+        <p v-else-if="selectedInfo.manual">{{ t('atlas.manual') }}</p>
+        <p v-else-if="selectedInfo.planned">{{ t('atlas.plannedIn') }}</p>
+        <p v-else>{{ t('atlas.notYet') }}</p>
         <div class="selection-actions">
           <UButton
             v-if="!selectedInfo.manual && !selectedInfo.fromTrips"
             icon="i-lucide-map-pin-check"
-            label="Marquer comme visité"
+            :label="t('atlas.mark')"
             @click="mark(selectedInfo.code)"
           />
           <UButton
             v-if="selectedInfo.manual"
             color="neutral"
             variant="outline"
-            label="Retirer des pays visités"
+            :label="t('atlas.unmark')"
             @click="unmark(selectedInfo.code)"
           />
-          <UButton color="neutral" variant="ghost" label="Fermer" @click="selected = null" />
+          <UButton color="neutral" variant="ghost" :label="t('atlas.close')" @click="selected = null" />
         </div>
       </section>
 
-      <UFormField label="Ajouter un pays visité" class="add">
+      <UFormField :label="t('atlas.addCountry')" class="add">
         <USelectMenu
           v-model="picked"
           :items="countryItems"
           value-key="value"
-          placeholder="Japon, Pérou, Islande…"
-          :search-input="{ placeholder: 'Tape le nom d’un pays…' }"
+          :placeholder="t('atlas.countryPlaceholder')"
+          :search-input="{ placeholder: t('atlas.countrySearch') }"
           icon="i-lucide-search"
           class="w-full"
         >
@@ -227,7 +226,7 @@ watch(picked, (code) => {
       </UFormField>
 
       <section v-if="byContinent.length" class="visited-list">
-        <h2 class="visually-hidden">Pays visités par continent</h2>
+        <h2 class="visually-hidden">{{ t('atlas.byContinent') }}</h2>
         <div v-for="g in byContinent" :key="g.continent" class="continent">
           <h3>{{ g.continent }} <span class="count">{{ g.codes.length }}</span></h3>
           <ul>
@@ -241,9 +240,9 @@ watch(picked, (code) => {
       </section>
     </aside>
 
-    <UModal v-model:open="legsOpen" :title="`Trajets · ${transportLabel}`" description="Tous les trajets de tes voyages terminés faits avec ce moyen de transport.">
+    <UModal v-model:open="legsOpen" :title="t('atlas.legsTitle', { mode: transportLabel })" :description="t('atlas.legsDesc')">
       <template #body>
-        <p v-if="!legs.length" class="legs-empty">Aucun trajet.</p>
+        <p v-if="!legs.length" class="legs-empty">{{ t('atlas.legsNone') }}</p>
         <ul v-else class="legs">
           <li v-for="(l, i) in legs" :key="i">
             <NuxtLink :to="`/trips/${l.tripId}`" class="leg">
@@ -252,7 +251,7 @@ watch(picked, (code) => {
                 {{ l.tripTitle }}<template v-if="l.date"> · {{ formatDate(l.date) }}</template>
                 <template v-if="l.airline || l.flightNumber"> · {{ [l.airline, l.flightNumber].filter(Boolean).join(' ') }}</template>
               </span>
-              <span class="leg-km">{{ new Intl.NumberFormat('fr-FR').format(l.km) }} km</span>
+              <span class="leg-km">{{ t('units.km', { n: numFmt().format(l.km) }) }}</span>
             </NuxtLink>
           </li>
         </ul>

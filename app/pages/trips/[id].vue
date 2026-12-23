@@ -8,7 +8,7 @@ import {
   photoUrl,
   placeKinds,
   transports,
-  moodLabels,
+  moodLabel,
   weatherIcon,
   weatherSummary,
   type Place,
@@ -17,21 +17,22 @@ import {
   type TripDetail,
 } from '~/composables/useTravel'
 
+const { t } = useI18n()
 const route = useRoute()
 const id = route.params.id as string
 
 const { data: trip, refresh, error: loadError } = await useFetch<TripDetail>(`/api/trips/${id}`)
 const { data: shapes } = useCountryShapes()
 
-useHead({ title: () => `${trip.value?.title ?? 'Voyage'} · TrackMyTravels` })
+useHead({ title: () => `${trip.value?.title ?? t('trip.defaultTitle')} · TrackMyTravels` })
 
 const countries = computed(() =>
   (shapes.value?.features ?? [])
-    .map((f) => ({ code: f.properties.code, name: f.properties.name }))
+    .map((f) => ({ code: f.properties.code, name: countryName(f.properties.code, f.properties.name) }))
     .filter((c, i, all) => all.findIndex((x) => x.code === c.code) === i)
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+    .sort((a, b) => localeSort(a.name, b.name)),
 )
-const countryName = (code: string | null) => (code ? countries.value.find((c) => c.code === code)?.name ?? code : '')
+const nameOfCountry = (code: string | null) => (code ? countries.value.find((c) => c.code === code)?.name ?? code : '')
 
 // --- Voyage ---
 const recapOpen = ref(false)
@@ -62,21 +63,21 @@ async function saveTrip(body: Record<string, unknown>) {
     await refresh()
     editingTrip.value = false
   } catch (e) {
-    tripError.value = apiError(e, 'Le voyage n’a pas pu être enregistré. Réessaie.')
+    tripError.value = apiError(e, t('trip.saveError'))
   }
 }
 
 async function deleteTrip() {
   if (!trip.value) return
   const ok = await confirm({
-    title: `Supprimer « ${trip.value.title} » ?`,
-    description: 'Ses étapes, ses lieux à voir et ses photos seront supprimés. C’est définitif.',
-    confirmLabel: 'Supprimer le voyage',
+    title: t('trip.deleteTitle', { title: trip.value.title }),
+    description: t('trip.deleteDesc'),
+    confirmLabel: t('trip.deleteConfirm'),
     danger: true,
   })
   if (!ok) return
   await $fetch(`/api/trips/${id}`, { method: 'DELETE' })
-  toast.add({ title: 'Voyage supprimé', color: 'neutral', icon: 'i-lucide-trash-2' })
+  toast.add({ title: t('trip.deleted'), color: 'neutral', icon: 'i-lucide-trash-2' })
   await navigateTo('/trips')
 }
 
@@ -124,7 +125,7 @@ async function submitStep(payload: StepPayload) {
     const target = wasNew ? document.querySelector('.add-step') : document.getElementById(`step-${editedId}`)
     target?.scrollIntoView({ block: wasNew ? 'center' : 'nearest' })
   } catch (e) {
-    stepError.value = apiError(e, 'L’étape n’a pas pu être enregistrée. Réessaie.')
+    stepError.value = apiError(e, t('trip.stepSaveError'))
   } finally {
     saving.value = false
   }
@@ -153,14 +154,14 @@ async function refreshWeather(step: Step) {
 
 async function deleteStep(step: Step) {
   const ok = await confirm({
-    title: `Supprimer l’étape « ${step.name} » ?`,
-    description: 'Ses lieux à voir seront supprimés. Ses photos restent dans le voyage, sans étape.',
-    confirmLabel: 'Supprimer l’étape',
+    title: t('trip.stepDeleteTitle', { name: step.name }),
+    description: t('trip.stepDeleteDesc'),
+    confirmLabel: t('trip.stepDeleteConfirm'),
     danger: true,
   })
   if (!ok) return
   await $fetch(`/api/steps/${step.id}`, { method: 'DELETE' })
-  toast.add({ title: 'Étape supprimée', color: 'neutral', icon: 'i-lucide-trash-2' })
+  toast.add({ title: t('trip.stepDeleted'), color: 'neutral', icon: 'i-lucide-trash-2' })
   await refresh()
 }
 
@@ -173,8 +174,8 @@ function canMove(index: number, delta: number) {
 }
 function moveHint(index: number, delta: number) {
   const other = trip.value?.steps[index + delta]
-  if (!other) return delta < 0 ? 'Première étape' : 'Dernière étape'
-  return canMove(index, delta) ? (delta < 0 ? 'Monter l’étape' : 'Descendre l’étape') : 'Les dates d’arrivée sont différentes : on ne peut pas échanger ces deux étapes'
+  if (!other) return delta < 0 ? t('trip.first') : t('trip.last')
+  return canMove(index, delta) ? (delta < 0 ? t('trip.up') : t('trip.down')) : t('trip.cannotSwap')
 }
 
 async function moveStep(index: number, delta: number) {
@@ -188,7 +189,7 @@ async function moveStep(index: number, delta: number) {
 }
 
 // --- Lieux à voir ---
-const placeKindItems = Object.entries(placeKinds).map(([value, label]) => ({ label, value }))
+const placeKindItems = computed(() => (Object.keys(placeKinds) as PlaceKind[]).map((value) => ({ label: placeKinds[value], value })))
 const placeDrafts = reactive<Record<string, { name: string; kind: PlaceKind }>>({})
 const draftFor = (stepId: string) => (placeDrafts[stepId] ??= { name: '', kind: 'visit' })
 const placeFormOpen = ref<string | null>(null)
@@ -248,7 +249,7 @@ async function uploadFiles(files: File[]) {
     try {
       await $fetch(`/api/trips/${id}/photos`, { method: 'POST', body })
     } catch (e) {
-      upload.failed.push(`${file.name} : ${apiError(e, 'envoi impossible')}`)
+      upload.failed.push(`${file.name} : ${apiError(e, t('trip.uploadFailed'))}`)
     }
     upload.done++
   }
@@ -256,7 +257,7 @@ async function uploadFiles(files: File[]) {
   uploadStepId.value = null
   await refresh()
   const ok = upload.total - upload.failed.length
-  if (ok) toast.add({ title: ok > 1 ? `${ok} photos ajoutées` : '1 photo ajoutée', color: 'primary', icon: 'i-lucide-image-plus' })
+  if (ok) toast.add({ title: t('trip.photosAdded', { n: ok }, ok), color: 'primary', icon: 'i-lucide-image-plus' })
 }
 
 function onFilesChosen(e: Event) {
@@ -279,30 +280,30 @@ async function setCover(photoId: string) {
 <template>
   <main v-if="trip" class="trip">
     <div class="content">
-      <UButton to="/trips" color="neutral" variant="link" icon="i-lucide-chevron-left" label="Mes voyages" class="px-0" />
+      <UButton to="/trips" color="neutral" variant="link" icon="i-lucide-chevron-left" :label="t('trips.myTrips')" class="px-0" />
 
       <header v-if="!editingTrip" class="trip-head">
         <h1>{{ trip.title }}</h1>
         <p class="meta">
-          <span class="status" :class="`status--${trip.status}`">{{ trip.status === 'done' ? 'Terminé' : 'Prévu' }}</span>
-          <span>{{ formatRange(trip.startDate, trip.endDate) || 'Dates à définir' }}</span>
+          <span class="status" :class="`status--${trip.status}`">{{ trip.status === 'done' ? t('trip.done') : t('trip.planned') }}</span>
+          <span>{{ formatRange(trip.startDate, trip.endDate) || t('range.tbd') }}</span>
         </p>
         <p v-if="trip.description" class="description">{{ trip.description }}</p>
         <div class="trip-actions">
-          <UButton color="neutral" variant="outline" icon="i-lucide-pencil" label="Modifier" @click="openTripEdit" />
+          <UButton color="neutral" variant="outline" icon="i-lucide-pencil" :label="t('trip.edit')" @click="openTripEdit" />
           <UButton
             v-if="trip.status === 'planned'"
             color="neutral"
             variant="outline"
             icon="i-lucide-flag"
-            label="Marquer comme terminé"
+            :label="t('trip.markDone')"
             @click="saveTrip({ status: 'done' })"
           />
           <template v-else>
-            <UButton color="neutral" variant="outline" icon="i-lucide-image-down" label="Exporter le récapitulatif" @click="recapOpen = true" />
-            <UButton color="neutral" variant="outline" icon="i-lucide-calendar-clock" label="Repasser en prévu" @click="saveTrip({ status: 'planned' })" />
+            <UButton color="neutral" variant="outline" icon="i-lucide-image-down" :label="t('trip.export')" @click="recapOpen = true" />
+            <UButton color="neutral" variant="outline" icon="i-lucide-calendar-clock" :label="t('trip.backToPlanned')" @click="saveTrip({ status: 'planned' })" />
           </template>
-          <UButton color="error" variant="ghost" icon="i-lucide-trash-2" label="Supprimer" @click="deleteTrip" />
+          <UButton color="error" variant="ghost" icon="i-lucide-trash-2" :label="t('trip.delete')" @click="deleteTrip" />
         </div>
       </header>
 
@@ -310,15 +311,15 @@ async function setCover(photoId: string) {
         <TripFields v-model="tripForm" />
         <UAlert v-if="tripError" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="tripError" />
         <div class="trip-actions">
-          <UButton type="submit" label="Enregistrer" />
-          <UButton color="neutral" variant="ghost" label="Annuler" @click="editingTrip = false" />
+          <UButton type="submit" :label="t('trip.save')" />
+          <UButton color="neutral" variant="ghost" :label="t('trip.cancel')" @click="editingTrip = false" />
         </div>
       </form>
 
       <section class="itinerary">
-        <h2>Itinéraire</h2>
+        <h2>{{ t('trip.itinerary') }}</h2>
         <p v-if="!trip.steps.length && stepEditor !== 'new'" class="empty">
-          Aucune étape. Ajoute la première ville ou le premier lieu de ton voyage.
+          {{ t('trip.noSteps') }}
         </p>
 
         <ol class="steps">
@@ -348,7 +349,7 @@ async function setCover(photoId: string) {
 
             <article v-else class="step" :class="{ 'is-active': activeStepId === step.id }" @click="activeStepId = step.id">
               <span class="num" aria-hidden="true">{{ i + 1 }}</span>
-              <div v-if="trip.steps.length > 1" class="reorder" role="group" :aria-label="`Déplacer l’étape ${step.name}`">
+              <div v-if="trip.steps.length > 1" class="reorder" role="group" :aria-label="t('trip.moveStep', { name: step.name })">
                 <UButton
                   color="neutral"
                   variant="ghost"
@@ -373,26 +374,26 @@ async function setCover(photoId: string) {
               <div class="step-body">
                 <h3>{{ step.name }}</h3>
                 <p class="step-meta">
-                  <span v-if="step.countryCode">{{ countryName(step.countryCode) }}</span>
+                  <span v-if="step.countryCode">{{ nameOfCountry(step.countryCode) }}</span>
                   <span v-if="formatRange(step.arrivalDate, step.departureDate)">
                     {{ formatRange(step.arrivalDate, step.departureDate) }}
                   </span>
-                  <span v-if="step.lat == null" class="no-pos">Pas encore placée sur la carte</span>
+                  <span v-if="step.lat == null" class="no-pos">{{ t('trip.notPlaced') }}</span>
                 </p>
                 <p v-if="step.mood || step.weather || (canHaveWeather(step) && !step.weather)" class="feel">
-                  <span v-if="step.mood" class="mood-chip" :title="`Humeur : ${moodLabels[step.mood - 1]}`">
+                  <span v-if="step.mood" class="mood-chip" :title="t('trip.moodTitle', { mood: moodLabel(step.mood) })">
                     <MoodFace :level="step.mood" :size="22" />
-                    {{ moodLabels[step.mood - 1] }}
+                    {{ moodLabel(step.mood) }}
                   </span>
                   <span
                     v-if="step.weather"
                     class="weather-chip"
-                    :title="step.weather.kind === 'observed' ? 'Relevés météo réels pendant ton séjour' : 'Normales de saison : moyenne des mêmes dates sur les 3 dernières années'"
+                    :title="step.weather.kind === 'observed' ? t('trip.weatherObserved') : t('trip.weatherNormal')"
                   >
                     <UIcon :name="weatherIcon(step.weather.code)" />
                     <span>
                       {{ weatherSummary(step.weather) }}
-                      <em>{{ step.weather.kind === 'observed' ? 'relevé' : 'normale de saison' }}</em>
+                      <em>{{ step.weather.kind === 'observed' ? t('trip.observed') : t('trip.normal') }}</em>
                     </span>
                   </span>
                   <UButton
@@ -401,13 +402,13 @@ async function setCover(photoId: string) {
                     variant="ghost"
                     size="xs"
                     icon="i-lucide-cloud-sun"
-                    label="Chercher la météo"
+                    :label="t('trip.findWeather')"
                     :loading="weatherLoading === step.id"
                     @click.stop="refreshWeather(step)"
                   />
                 </p>
                 <p v-if="step.accommodationName || step.accommodationAddress" class="stay">
-                  Dort à {{ step.accommodationName }}<template v-if="step.accommodationName && step.accommodationAddress">, </template>{{ step.accommodationAddress }}
+                  {{ t('trip.staysAt') }} {{ step.accommodationName }}<template v-if="step.accommodationName && step.accommodationAddress">, </template>{{ step.accommodationAddress }}
                 </p>
                 <p v-if="step.notes" class="notes">{{ step.notes }}</p>
                 <div v-if="step.journal" class="journal">
@@ -418,7 +419,7 @@ async function setCover(photoId: string) {
                     variant="link"
                     size="xs"
                     class="px-0"
-                    :label="openJournals.has(step.id) ? 'Replier' : 'Lire la suite'"
+                    :label="openJournals.has(step.id) ? t('trip.collapse') : t('trip.readMore')"
                     @click.stop="toggleJournal(step.id)"
                   />
                 </div>
@@ -428,22 +429,22 @@ async function setCover(photoId: string) {
                     <li v-for="p in step.places" :key="p.id" :class="{ done: p.done }">
                       <UCheckbox :model-value="p.done" :label="p.name" class="place-check" @update:model-value="togglePlace(p)" />
                       <UBadge color="neutral" variant="soft" size="sm" :label="placeKinds[p.kind]" />
-                      <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="`Retirer ${p.name}`" @click="deletePlace(p)" />
+                      <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="t('trip.removePlace', { name: p.name })" @click="deletePlace(p)" />
                     </li>
                   </ul>
                   <form v-if="placeFormOpen === step.id" class="add-place" @submit.prevent="addPlace(step)">
-                    <label class="visually-hidden" :for="`place-${step.id}`">Lieu à voir à {{ step.name }}</label>
-                    <UInput :id="`place-${step.id}`" v-model="draftFor(step.id).name" placeholder="Ajouter un lieu à voir" maxlength="200" size="sm" class="grow" />
-                    <USelect v-model="draftFor(step.id).kind" :items="placeKindItems" value-key="value" aria-label="Type de lieu" size="sm" class="w-32" />
-                    <UButton type="submit" size="sm" label="Ajouter" />
-                    <UButton color="neutral" variant="ghost" size="sm" label="Fermer" @click="placeFormOpen = null" />
+                    <label class="visually-hidden" :for="`place-${step.id}`">{{ t('trip.placeTo', { name: step.name }) }}</label>
+                    <UInput :id="`place-${step.id}`" v-model="draftFor(step.id).name" :placeholder="t('trip.addPlacePlaceholder')" maxlength="200" size="sm" class="grow" />
+                    <USelect v-model="draftFor(step.id).kind" :items="placeKindItems" value-key="value" :aria-label="t('trip.placeType')" size="sm" class="w-32" />
+                    <UButton type="submit" size="sm" :label="t('trip.add')" />
+                    <UButton color="neutral" variant="ghost" size="sm" :label="t('trip.close')" @click="placeFormOpen = null" />
                   </form>
                 </div>
 
-                <ul v-if="photosOf(step.id).length" class="strip" aria-label="Photos de l’étape">
+                <ul v-if="photosOf(step.id).length" class="strip" :aria-label="t('trip.stepPhotos')">
                   <li v-for="ph in photosOf(step.id).slice(0, 6)" :key="ph.id">
                     <button class="thumb" @click.stop="openPhoto(ph.id)">
-                      <img :src="photoUrl(ph)" :alt="ph.caption ?? `Photo à ${step.name}`" loading="lazy">
+                      <img :src="photoUrl(ph)" :alt="ph.caption ?? t('trip.photoAt', { name: step.name })" loading="lazy">
                     </button>
                   </li>
                   <li v-if="photosOf(step.id).length > 6">
@@ -454,10 +455,10 @@ async function setCover(photoId: string) {
                 </ul>
 
                 <div class="step-actions">
-                  <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-image-plus" label="Photos" @click.stop="pickPhotos(step.id)" />
-                  <UButton v-if="trip.status !== 'done' && placeFormOpen !== step.id" color="neutral" variant="ghost" size="xs" icon="i-lucide-list-plus" label="Lieu à voir" @click.stop="openPlaceForm(step.id)" />
-                  <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-pencil" label="Modifier" @click.stop="openStepEditor(step.id)" />
-                  <UButton color="error" variant="ghost" size="xs" icon="i-lucide-trash-2" aria-label="Supprimer l’étape" @click.stop="deleteStep(step)" />
+                  <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-image-plus" :label="t('trip.photos')" @click.stop="pickPhotos(step.id)" />
+                  <UButton v-if="trip.status !== 'done' && placeFormOpen !== step.id" color="neutral" variant="ghost" size="xs" icon="i-lucide-list-plus" :label="t('trip.placeToSee')" @click.stop="openPlaceForm(step.id)" />
+                  <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-pencil" :label="t('trip.edit')" @click.stop="openStepEditor(step.id)" />
+                  <UButton color="error" variant="ghost" size="xs" icon="i-lucide-trash-2" :aria-label="t('trip.deleteStepAria')" @click.stop="deleteStep(step)" />
                 </div>
               </div>
             </article>
@@ -477,7 +478,7 @@ async function setCover(photoId: string) {
           @clear-pick="picked = null"
           @locate="picked = $event"
         />
-        <UButton v-else icon="i-lucide-plus" label="Ajouter une étape" class="add-step" @click="openStepEditor('new')" />
+        <UButton v-else icon="i-lucide-plus" :label="t('trip.addStep')" class="add-step" @click="openStepEditor('new')" />
       </section>
 
       <TripRecap v-if="trip.status === 'done'" v-model:open="recapOpen" :trip="trip" :shapes="shapes" />
@@ -497,17 +498,16 @@ async function setCover(photoId: string) {
         @dragleave.self="dragging = false"
         @drop.prevent="onDrop"
       >
-        <h2>Photos</h2>
+        <h2>{{ t('trip.photos') }}</h2>
         <p class="photos-intro">
-          Glisse tes photos ici ou choisis-les. Celles qui ont une position GPS ou une date se rangent toutes seules
-          dans la bonne étape.
+          {{ t('trip.photosIntro') }}
         </p>
-        <UButton icon="i-lucide-image-plus" :loading="upload.running" label="Ajouter des photos" @click="pickPhotos(null)" />
+        <UButton icon="i-lucide-image-plus" :loading="upload.running" :label="t('trip.addPhotos')" @click="pickPhotos(null)" />
         <input ref="fileInput" type="file" accept="image/*" multiple hidden @change="onFilesChosen">
 
         <div v-if="upload.running || upload.failed.length" class="progress" aria-live="polite">
           <template v-if="upload.running">
-            <p>Envoi en cours : {{ upload.done }} sur {{ upload.total }}</p>
+            <p>{{ t('trip.uploading', { done: upload.done, total: upload.total }) }}</p>
             <UProgress :model-value="upload.done" :max="upload.total" size="sm" class="max-w-80" />
           </template>
           <UAlert
@@ -515,7 +515,7 @@ async function setCover(photoId: string) {
             color="error"
             variant="subtle"
             icon="i-lucide-circle-alert"
-            :title="upload.failed.length > 1 ? `${upload.failed.length} photos n’ont pas pu être envoyées` : 'Une photo n’a pas pu être envoyée'"
+            :title="upload.failed.length > 1 ? t('trip.failedMany', { n: upload.failed.length }) : t('trip.failedOne')"
             :description="upload.failed.join(' · ')"
             close
             @update:open="upload.failed = []"
@@ -523,17 +523,17 @@ async function setCover(photoId: string) {
         </div>
 
         <template v-if="photosOf(null).length">
-          <h3>Sans étape</h3>
+          <h3>{{ t('trip.noStep') }}</h3>
           <ul class="grid">
             <li v-for="ph in photosOf(null)" :key="ph.id">
               <button class="thumb" @click="openPhoto(ph.id)">
-                <img :src="photoUrl(ph)" :alt="ph.caption ?? 'Photo du voyage'" loading="lazy">
+                <img :src="photoUrl(ph)" :alt="ph.caption ?? t('photo.alt')" loading="lazy">
               </button>
             </li>
           </ul>
         </template>
         <p v-else-if="photos.length" class="photos-all-sorted">
-          Tes {{ photos.length }} photos sont rangées dans les étapes.
+          {{ t('trip.allSorted', { n: photos.length }) }}
         </p>
       </section>
     </div>
@@ -553,11 +553,11 @@ async function setCover(photoId: string) {
         @select="selectStep"
         @open-photo="openPhoto"
       />
-      <div class="map-options" role="group" aria-label="Affichage de la carte">
-        <USwitch v-model="labels.numbers" label="Numéros" size="sm" />
-        <USwitch v-model="labels.names" label="Noms des lieux" size="sm" />
+      <div class="map-options" role="group" :aria-label="t('trip.mapDisplay')">
+        <USwitch v-model="labels.numbers" :label="t('trip.numbers')" size="sm" />
+        <USwitch v-model="labels.names" :label="t('trip.names')" size="sm" />
       </div>
-      <p v-if="stepEditor !== null" class="pick-hint">Clique sur la carte pour placer l’étape</p>
+      <p v-if="stepEditor !== null" class="pick-hint">{{ t('trip.pickHint') }}</p>
     </div>
     <PhotoViewer
       v-if="viewerIndex !== null && photos[viewerIndex]"
@@ -573,9 +573,9 @@ async function setCover(photoId: string) {
   </main>
 
   <main v-else class="missing">
-    <h1>Voyage introuvable</h1>
-    <p>{{ loadError?.statusCode === 404 ? 'Ce voyage n’existe pas ou a été supprimé.' : 'Le serveur ne répond pas. Réessaie dans un instant.' }}</p>
-    <UButton to="/trips" color="neutral" variant="outline" label="Revenir à mes voyages" />
+    <h1>{{ t('trip.missing') }}</h1>
+    <p>{{ loadError?.statusCode === 404 ? t('trip.notFound') : t('trip.noServer') }}</p>
+    <UButton to="/trips" color="neutral" variant="outline" :label="t('trip.backToTrips')" />
   </main>
 </template>
 

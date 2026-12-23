@@ -29,7 +29,7 @@ const inputDate = useTemplateRef('inputDate')
   <UInputDate :id="id" ref="inputDate" v-model="value" :min-value="minValue" :max-value="maxValue" class="w-full">
     <template #trailing>
       <UPopover :reference="inputDate?.inputsRef?.[3]?.$el">
-        <UButton color="neutral" variant="link" size="sm" icon="i-lucide-calendar" aria-label="Ouvrir le calendrier" class="px-0" />
+        <UButton color="neutral" variant="link" size="sm" icon="i-lucide-calendar" :aria-label="tr('date.openCalendar')" class="px-0" />
         <template #content>
           <UCalendar v-model="value" :min-value="minValue" :max-value="maxValue" :placeholder="startValue" class="p-2" />
         </template>

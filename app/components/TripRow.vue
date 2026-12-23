@@ -3,7 +3,7 @@ import 'flag-icons/css/flag-icons.min.css'
 import { formatRange, photoUrl, type TripSummary } from '~/composables/useTravel'
 
 const props = defineProps<{ trip: TripSummary; countries: string }>()
-const dates = computed(() => formatRange(props.trip.startDate, props.trip.endDate) || 'Dates à définir')
+const dates = computed(() => formatRange(props.trip.startDate, props.trip.endDate) || tr('range.tbd'))
 // Un point par étape sur le fil d'itinéraire (au plus 12 pour rester lisible).
 const dots = computed(() => Math.min(props.trip.stepCount, 12))
 </script>
@@ -19,14 +19,14 @@ const dots = computed(() => Math.min(props.trip.stepCount, 12))
         <span v-if="trip.countries.length" class="flags" :title="countries" :aria-label="countries">
           <span v-for="c in trip.countries" :key="c" :class="`fi fi-${c.toLowerCase()}`" class="flag" aria-hidden="true" />
         </span>
-        <span v-if="trip.photoCount">{{ trip.photoCount }} photo{{ trip.photoCount > 1 ? 's' : '' }}</span>
+        <span v-if="trip.photoCount">{{ tr('trips.photos', { n: trip.photoCount }, trip.photoCount) }}</span>
       </p>
     </div>
-    <div class="thread" :aria-label="`${trip.stepCount} étape${trip.stepCount > 1 ? 's' : ''}`">
+    <div class="thread" :aria-label="tr('trips.steps', { n: trip.stepCount }, trip.stepCount)">
       <template v-if="dots">
         <span v-for="i in dots" :key="i" class="dot" />
       </template>
-      <span v-else class="no-steps">Aucune étape</span>
+      <span v-else class="no-steps">{{ tr('trips.noSteps') }}</span>
     </div>
   </NuxtLink>
 </template>

@@ -2,7 +2,8 @@
 import type { TripForm } from '~/components/TripFields.vue'
 import { apiError, type Trip } from '~/composables/useTravel'
 
-useHead({ title: 'Nouveau voyage · TrackMyTravels' })
+const { t } = useI18n()
+useHead(() => ({ title: `${t('trips.new')} · TrackMyTravels` }))
 
 const form = ref<TripForm>({ title: '', status: 'planned', startDate: '', endDate: '', description: '' })
 const error = ref('')
@@ -14,10 +15,10 @@ async function create() {
   saving.value = true
   try {
     const trip = await $fetch<Trip>('/api/trips', { method: 'POST', body: form.value })
-    toast.add({ title: 'Voyage créé', description: 'Ajoute maintenant ses étapes.', color: 'primary', icon: 'i-lucide-check' })
+    toast.add({ title: t('trips.created'), description: t('trips.createdDesc'), color: 'primary', icon: 'i-lucide-check' })
     await navigateTo(`/trips/${trip.id}`)
   } catch (e) {
-    error.value = apiError(e, 'Le voyage n’a pas pu être créé. Vérifie que le serveur tourne, puis réessaie.')
+    error.value = apiError(e, t('trips.createError'))
   } finally {
     saving.value = false
   }
@@ -26,13 +27,13 @@ async function create() {
 
 <template>
   <main class="new">
-    <UButton to="/trips" color="neutral" variant="link" icon="i-lucide-chevron-left" label="Mes voyages" class="px-0" />
-    <h1>Nouveau voyage</h1>
+    <UButton to="/trips" color="neutral" variant="link" icon="i-lucide-chevron-left" :label="t('trips.myTrips')" class="px-0" />
+    <h1>{{ t('trips.new') }}</h1>
     <form class="form" @submit.prevent="create">
       <TripFields v-model="form" />
       <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
       <div>
-        <UButton type="submit" :loading="saving" label="Créer le voyage" />
+        <UButton type="submit" :loading="saving" :label="t('trips.create')" />
       </div>
     </form>
   </main>
