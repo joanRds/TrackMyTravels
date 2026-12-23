@@ -284,14 +284,16 @@ watch(picked, (code) => {
 
 .map-options {
   position: absolute;
-  left: 0.75rem;
-  bottom: 0.75rem;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 2;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1rem;
-  padding: 0.45rem 0.8rem;
-  border-radius: 999px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 1.1rem;
   font-size: var(--step--1);
 }
 .map-stage {
@@ -367,6 +369,13 @@ h1 {
 .country[aria-pressed='true'] { border-color: var(--glow); color: var(--glow); }
 
 @media (max-width: 760px) {
+  /* Sur mobile, la barre reste en bas à gauche (zoom en bas à droite) */
+  .map-options {
+    right: auto; top: auto; transform: none;
+    left: 0.75rem; bottom: 0.75rem;
+    flex-direction: row; flex-wrap: wrap; align-items: center;
+    gap: 0.4rem 1rem; padding: 0.45rem 0.8rem; border-radius: 999px;
+  }
   .atlas { display: flex; flex-direction: column; height: auto; }
   .map-stage { height: 58svh; flex: none; }
   .panel { overflow: visible; }
