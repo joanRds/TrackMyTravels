@@ -74,7 +74,7 @@
   --step-1: 1.2rem;
   --step-2: 1.44rem;
   --step-3: 2.074rem;
-  --step-4: 2.986rem;
+  --step-4: clamp(2.1rem, 1.1rem + 4.6vw, 2.986rem); /* réduit sur petits écrans */
 }
 
 /* Styles de base en couche « base » pour ne pas écraser les utilitaires Nuxt UI */
@@ -187,4 +187,19 @@
 @media (prefers-reduced-motion: reduce) {
   .lg-switch, .lg-thumb { transition-duration: 0.01ms !important; }
   .lg-switch:active .lg-thumb { width: var(--tw) !important; }
+}
+
+/* iPhone/iPad : en dessous de 16 px, Safari zoome la page quand on touche un champ */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select { font-size: 16px !important; }
+}
+
+/* Verre dépoli pour les panneaux flottants sur la carte (même langage que les interrupteurs) */
+.lg-glass {
+  background: linear-gradient(180deg, rgba(241, 233, 216, 0.14), rgba(241, 233, 216, 0.05)), rgba(7, 28, 35, 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  border: 0;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), inset 0 -1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(241, 233, 216, 0.16), 0 6px 18px rgba(0, 0, 0, 0.3);
 }

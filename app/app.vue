@@ -4,6 +4,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 
 const { loggedIn, user, clear } = useUserSession()
 const { t, locale, setLocale } = useI18n()
+const pickLocale = useLocalePick()
 const uiLocale = computed(() => (locale.value === 'en' ? en : fr))
 useHead(() => ({ htmlAttrs: { lang: locale.value } }))
 // La langue du compte prime sur celle du navigateur (par exemple sur un nouvel appareil).
@@ -20,6 +21,12 @@ const menu = computed<DropdownMenuItem[][]>(() => [
   [
     { label: t('nav.account'), icon: 'i-lucide-user-round', to: '/account' },
     ...(user.value?.role === 'admin' ? [{ label: t('nav.admin'), icon: 'i-lucide-users', to: '/admin' }] : []),
+  ],
+  // Le sélecteur FR/EN de la barre est masqué sur petit écran : on le retrouve ici.
+  [
+    { label: t('common.language'), type: 'label' },
+    { label: 'Français', icon: locale.value === 'fr' ? 'i-lucide-check' : 'i-lucide-languages', onSelect: () => pickLocale('fr') },
+    { label: 'English', icon: locale.value === 'en' ? 'i-lucide-check' : 'i-lucide-languages', onSelect: () => pickLocale('en') },
   ],
   [{ label: t('nav.logout'), icon: 'i-lucide-log-out', onSelect: logout }],
 ])
@@ -73,10 +80,10 @@ const initial = computed(() => (user.value?.name ?? '?').trim().charAt(0).toUppe
   font-weight: 700;
   font-size: var(--step-1);
   letter-spacing: -0.035em;
-  color: #e8d9b0;
+  color: var(--sand);
   text-decoration: none;
 }
-.wordmark em { font-style: normal; color: #ffd166; }
+.wordmark em { font-style: normal; color: var(--gold); }
 .mark { width: 32px; height: 32px; flex: none; }
 .short { display: none; }
 @media (max-width: 420px) { .long { display: none; } .short { display: inline; } }

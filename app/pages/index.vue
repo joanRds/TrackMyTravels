@@ -157,13 +157,13 @@ watch(picked, (code) => {
         :transport="transportFilter"
         @select="selected = $event"
       />
-      <div v-if="transportFilter" class="transport-filter" role="status">
+      <div v-if="transportFilter" class="transport-filter lg-glass" role="status">
         <UIcon :name="transportIcon" class="transport-filter-icon" aria-hidden="true" />
         <span><strong>{{ transportLabel }}</strong> · {{ t('atlas.trips', { n: legs.length }, legs.length) }}</span>
         <UButton size="xs" color="neutral" variant="outline" :label="t('atlas.list')" icon="i-lucide-list" @click="legsOpen = true" />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-x" :aria-label="t('atlas.removeFilter')" @click="clearTransport" />
       </div>
-      <div v-else-if="routes.length" class="map-options">
+      <div v-else-if="routes.length" class="map-options lg-glass">
         <USwitch v-model="showRoutes" :label="t('atlas.showRoutes')" size="sm" />
         <USwitch v-if="showRoutes" v-model="showDetail" :label="t('atlas.showDetail')" size="sm" />
       </div>
@@ -264,7 +264,7 @@ watch(picked, (code) => {
 .transport-filter {
   position: absolute; left: 0.75rem; bottom: 0.75rem; z-index: 2;
   display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.6rem 0.4rem 0.8rem;
-  background: rgb(7 28 38 / 0.85); border: 1px solid var(--glow); border-radius: 10px; backdrop-filter: blur(6px);
+  border-radius: 999px;
 }
 .transport-filter-icon { color: var(--gold); width: 1.1rem; height: 1.1rem; }
 .legs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -292,8 +292,6 @@ watch(picked, (code) => {
   gap: 0.4rem 1rem;
   padding: 0.45rem 0.8rem;
   border-radius: 999px;
-  background: rgb(7 28 35 / 0.85);
-  border: 1px solid var(--shoal);
   font-size: var(--step--1);
 }
 .map-stage {
@@ -370,7 +368,7 @@ h1 {
 
 @media (max-width: 760px) {
   .atlas { display: flex; flex-direction: column; height: auto; }
-  .map-stage { height: 58vh; flex: none; }
+  .map-stage { height: 58svh; flex: none; }
   .panel { overflow: visible; }
 }
 </style>

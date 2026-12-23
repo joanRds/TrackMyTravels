@@ -6,6 +6,7 @@
     "nameLabel": "Prénom ou pseudo",
     "passwordHint": "10 caractères minimum",
     "language": "Langue",
+    "moreActions": "Plus d’actions",
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
     "genericError": "Ça n’a pas marché. Vérifie ta connexion et réessaie."

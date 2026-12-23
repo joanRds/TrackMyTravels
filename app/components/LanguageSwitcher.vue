@@ -1,17 +1,7 @@
 <script setup lang="ts">
 // Choix de la langue : retenu dans le cookie, et dans le compte quand on est connecté.
-const { locale, setLocale, t } = useI18n()
-const { loggedIn, fetch: refreshSession } = useUserSession()
-
-async function pick(code: 'fr' | 'en') {
-  if (code === locale.value) return
-  await setLocale(code)
-  if (!loggedIn.value) return
-  try {
-    await $fetch('/api/account', { method: 'PATCH', body: { locale: code } })
-    await refreshSession()
-  } catch { /* le cookie suffit si l'enregistrement échoue */ }
-}
+const { locale, t } = useI18n()
+const pick = useLocalePick()
 </script>
 
 <template>

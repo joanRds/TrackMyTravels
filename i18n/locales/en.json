@@ -6,6 +6,7 @@
     "nameLabel": "First name or nickname",
     "passwordHint": "At least 10 characters",
     "language": "Language",
+    "moreActions": "More actions",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "genericError": "That didn’t work. Check your connection and try again."

@@ -67,6 +67,10 @@ async function saveTrip(body: Record<string, unknown>) {
   }
 }
 
+const tripMenu = computed(() => [[
+  { label: t('trip.delete'), icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: deleteTrip },
+]])
+
 async function deleteTrip() {
   if (!trip.value) return
   const ok = await confirm({
@@ -303,7 +307,9 @@ async function setCover(photoId: string) {
             <UButton color="neutral" variant="outline" icon="i-lucide-image-down" :label="t('trip.export')" @click="recapOpen = true" />
             <UButton color="neutral" variant="outline" icon="i-lucide-calendar-clock" :label="t('trip.backToPlanned')" @click="saveTrip({ status: 'planned' })" />
           </template>
-          <UButton color="error" variant="ghost" icon="i-lucide-trash-2" :label="t('trip.delete')" @click="deleteTrip" />
+          <UDropdownMenu :items="tripMenu" :content="{ align: 'end' }">
+            <UButton color="neutral" variant="outline" icon="i-lucide-ellipsis" :aria-label="t('common.moreActions')" />
+          </UDropdownMenu>
         </div>
       </header>
 
@@ -400,7 +406,7 @@ async function setCover(photoId: string) {
                     v-else
                     color="neutral"
                     variant="ghost"
-                    size="xs"
+                    size="sm"
                     icon="i-lucide-cloud-sun"
                     :label="t('trip.findWeather')"
                     :loading="weatherLoading === step.id"
@@ -428,8 +434,8 @@ async function setCover(photoId: string) {
                   <ul v-if="step.places.length">
                     <li v-for="p in step.places" :key="p.id" :class="{ done: p.done }">
                       <UCheckbox :model-value="p.done" :label="p.name" class="place-check" @update:model-value="togglePlace(p)" />
-                      <UBadge color="neutral" variant="soft" size="sm" :label="placeKinds[p.kind]" />
-                      <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="t('trip.removePlace', { name: p.name })" @click="deletePlace(p)" />
+                      <UBadge color="neutral" variant="soft" size="md" :label="placeKinds[p.kind]" />
+                      <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-x" :aria-label="t('trip.removePlace', { name: p.name })" @click="deletePlace(p)" />
                     </li>
                   </ul>
                   <form v-if="placeFormOpen === step.id" class="add-place" @submit.prevent="addPlace(step)">
@@ -455,10 +461,10 @@ async function setCover(photoId: string) {
                 </ul>
 
                 <div class="step-actions">
-                  <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-image-plus" :label="t('trip.photos')" @click.stop="pickPhotos(step.id)" />
-                  <UButton v-if="trip.status !== 'done' && placeFormOpen !== step.id" color="neutral" variant="ghost" size="xs" icon="i-lucide-list-plus" :label="t('trip.placeToSee')" @click.stop="openPlaceForm(step.id)" />
-                  <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-pencil" :label="t('trip.edit')" @click.stop="openStepEditor(step.id)" />
-                  <UButton color="error" variant="ghost" size="xs" icon="i-lucide-trash-2" :aria-label="t('trip.deleteStepAria')" @click.stop="deleteStep(step)" />
+                  <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-image-plus" :label="t('trip.photos')" @click.stop="pickPhotos(step.id)" />
+                  <UButton v-if="trip.status !== 'done' && placeFormOpen !== step.id" color="neutral" variant="ghost" size="sm" icon="i-lucide-list-plus" :label="t('trip.placeToSee')" @click.stop="openPlaceForm(step.id)" />
+                  <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-pencil" :label="t('trip.edit')" @click.stop="openStepEditor(step.id)" />
+                  <UButton color="error" variant="ghost" size="sm" icon="i-lucide-trash-2" :aria-label="t('trip.deleteStepAria')" @click.stop="deleteStep(step)" />
                 </div>
               </div>
             </article>
@@ -553,7 +559,7 @@ async function setCover(photoId: string) {
         @select="selectStep"
         @open-photo="openPhoto"
       />
-      <div class="map-options" role="group" :aria-label="t('trip.mapDisplay')">
+      <div class="map-options lg-glass" role="group" :aria-label="t('trip.mapDisplay')">
         <USwitch v-model="labels.numbers" :label="t('trip.numbers')" size="sm" />
         <USwitch v-model="labels.names" :label="t('trip.names')" size="sm" />
       </div>
@@ -666,6 +672,9 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
 .add-place { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 
 .reorder { position: absolute; top: 0.35rem; right: 0.35rem; display: flex; flex-direction: column; gap: 0.1rem; }
+@media (pointer: coarse) {
+  .step-actions :deep(button), .places li :deep(button), .feel :deep(button) { min-height: 2.75rem; min-width: 2.75rem; }
+}
 .step-actions { display: flex; flex-wrap: wrap; gap: 0.1rem; margin-top: 0.6rem; margin-left: -0.5rem; }
 .add-step { margin-top: 0.5rem; }
 
@@ -705,8 +714,6 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
   gap: 0.4rem 1rem;
   padding: 0.45rem 0.8rem;
   border-radius: 999px;
-  background: rgb(7 28 35 / 0.85);
-  border: 1px solid var(--shoal);
   font-size: var(--step--1);
 }
 .pick-hint {

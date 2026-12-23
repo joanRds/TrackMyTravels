@@ -73,7 +73,7 @@ const pastByYear = computed(() => {
   margin: 0 auto;
   padding: 1.5rem 1.5rem 4rem;
 }
-.head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 2rem; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 2rem; }
 h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 700; letter-spacing: -0.02em; }
 .empty { color: var(--mist); max-width: 34rem; font-size: var(--step-1); }
 .group + .group { margin-top: 3rem; }
