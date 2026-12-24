@@ -75,7 +75,7 @@ async function share() {
         <label for="wrapped-year">{{ t('wrapped.year') }}</label>
         <USelect id="wrapped-year" v-model="year" :items="yearItems" size="sm" class="w-28" />
       </div>
-      <RecapBackgroundPick v-model="background" />
+      <RecapBackgroundPick v-model="background" :year="year" />
       <div class="preview">
         <img v-if="url && !loading && !empty" :src="url" :alt="t('wrapped.alt', { year })" class="story">
         <div v-else-if="empty" class="state">{{ t('wrapped.empty', { year }) }}</div>

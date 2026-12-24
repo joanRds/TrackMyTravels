@@ -82,7 +82,7 @@ async function share() {
         <USwitch v-model="options.numbers" :label="t('recap.numbers')" size="sm" />
         <USwitch v-model="options.names" :label="t('recap.names')" size="sm" />
       </div>
-      <RecapBackgroundPick v-model="background" />
+      <RecapBackgroundPick v-model="background" :year="(trip.startDate ?? trip.endDate)?.slice(0, 4)" />
       <details v-if="trip.steps.length > 1" class="steps-pick">
         <summary>{{ t('recap.stepsInImage', { n: includedCount, total: trip.steps.length }) }}</summary>
         <ul>
