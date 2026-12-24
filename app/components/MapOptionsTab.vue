@@ -169,7 +169,7 @@ onMounted(() => {
   /* zone tactile élargie à 44 px sans changer la taille visible */
   .mot--dots .mot-tab::before { inset: -8px; }
   .mot--dots .mot-grip, .mot--dots .mot-chevron { display: none; }
-  .mot--dots .mot-dots { display: block; width: 1.1rem; height: 1.1rem; filter: invert(0.9) sepia(0.3); }
+  .mot--dots .mot-dots { display: block; width: 1.1rem; height: 1.1rem; }
   .mot--dots.is-open .mot-tab { box-shadow: 0 0 0 1px rgba(127, 230, 211, 0.5); }
   .mot--dots .mot-panel { transform-origin: left bottom; transform: translateY(0.8rem) scale(0.35, 0.55); }
   .mot--dots.is-open .mot-panel { transform: none; }
