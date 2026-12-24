@@ -32,7 +32,7 @@ async function create() {
     <form class="form" @submit.prevent="create">
       <TripFields v-model="form" />
       <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
-      <div>
+      <div class="form-actions">
         <UButton type="submit" :loading="saving" :label="t('trips.create')" />
       </div>
     </form>

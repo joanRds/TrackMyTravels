@@ -293,7 +293,7 @@ async function setCover(photoId: string) {
           <span>{{ formatRange(trip.startDate, trip.endDate) || t('range.tbd') }}</span>
         </p>
         <p v-if="trip.description" class="description">{{ trip.description }}</p>
-        <div class="trip-actions">
+        <div class="trip-actions form-actions">
           <UButton color="neutral" variant="outline" icon="i-lucide-pencil" :label="t('trip.edit')" @click="openTripEdit" />
           <UButton
             v-if="trip.status === 'planned'"
@@ -316,7 +316,7 @@ async function setCover(photoId: string) {
       <form v-else class="form trip-edit" @submit.prevent="saveTrip({ ...tripForm })">
         <TripFields v-model="tripForm" />
         <UAlert v-if="tripError" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="tripError" />
-        <div class="trip-actions">
+        <div class="trip-actions form-actions">
           <UButton type="submit" :label="t('trip.save')" />
           <UButton color="neutral" variant="ghost" :label="t('trip.cancel')" @click="editingTrip = false" />
         </div>
@@ -735,6 +735,8 @@ h1 { font-size: var(--step-4); font-variation-settings: 'wdth' 80; font-weight: 
     background: var(--abyss);
   }
   .map-stage > :deep(.trip-map) { top: env(safe-area-inset-top); }
+  /* Clavier ouvert : la carte collée libère la place, sinon elle mange la moitié de l'écran restant. */
+  :global(html.kb-open) .map-stage { position: relative; height: 0; padding: 0; overflow: hidden; }
   .content { overflow: visible; }
 }
 </style>

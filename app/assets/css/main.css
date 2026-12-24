@@ -126,6 +126,20 @@
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 @media (max-width: 500px) { .pair { grid-template-columns: 1fr; } }
 
+/* Mobile : le bouton de validation reste visible en bas du formulaire, même clavier ouvert.
+   Il est collé au bas de l'écran (sous le clavier, c'est le bas de la zone visible). */
+@media (max-width: 860px) {
+  .form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin-inline: -0.5rem;
+    padding: 0.7rem 0.5rem calc(0.7rem + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--abyss) 70%, transparent);
+  }
+  html.kb-open .form-actions { padding-bottom: 0.7rem; }
+}
+
 /* Erreur de validation sous un champ (voir app/plugins/form-validation.client.ts) */
 .field-error {
   margin: 0.35rem 0 0;

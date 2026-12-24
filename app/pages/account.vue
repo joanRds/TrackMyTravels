@@ -127,7 +127,7 @@ async function logout() {
         <UFormField :label="t('common.nameLabel')" required>
           <UInput v-model="name" maxlength="80" required class="w-full" />
         </UFormField>
-        <div><UButton type="submit" :loading="savingName" :label="t('account.name.button')" /></div>
+        <div class="form-actions"><UButton type="submit" :loading="savingName" :label="t('account.name.button')" /></div>
       </form>
     </section>
 
@@ -179,7 +179,7 @@ async function logout() {
           <PasswordInput v-model="pw.password" autocomplete="new-password" />
         </UFormField>
         <UAlert v-if="pwError" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="pwError" />
-        <div><UButton type="submit" :loading="savingPw" :label="t('account.password.button')" /></div>
+        <div class="form-actions"><UButton type="submit" :loading="savingPw" :label="t('account.password.button')" /></div>
       </form>
     </section>
 

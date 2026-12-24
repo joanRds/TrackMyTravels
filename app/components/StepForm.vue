@@ -216,7 +216,7 @@ const selectedCountry = computed(() => props.countries.find((c) => c.code === fo
     </UFormField>
 
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="error" />
-    <div class="actions">
+    <div class="actions form-actions">
       <UButton type="submit" :loading="saving" :label="step ? t('stepForm.save') : t('stepForm.add')" />
       <UButton color="neutral" variant="ghost" :label="t('stepForm.cancel')" @click="emit('cancel')" />
     </div>

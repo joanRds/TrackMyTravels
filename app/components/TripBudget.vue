@@ -300,7 +300,7 @@ async function remove(e: Expense) {
         <DateField v-model="draft.spentOn" />
       </UFormField>
       <UAlert v-if="formError" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="formError" />
-      <div class="actions">
+      <div class="actions form-actions">
         <UButton type="submit" :loading="saving" :label="editingId ? t('budget.saveExpense') : t('budget.addExpense')" />
         <UButton color="neutral" variant="ghost" :label="t('budget.cancel')" @click="formOpen = false" />
       </div>

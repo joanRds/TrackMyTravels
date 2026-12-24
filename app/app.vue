@@ -30,11 +30,14 @@ const menu = computed<DropdownMenuItem[][]>(() => [
   ],
   [{ label: t('nav.logout'), icon: 'i-lucide-log-out', onSelect: logout }],
 ])
+// Sur mobile, les notifications s'affichent en haut : en bas elles recouvraient le bouton de validation.
+const toastPosition = ref<'bottom-right' | 'top-center'>('bottom-right')
+onMounted(() => { if (window.matchMedia('(max-width: 860px)').matches) toastPosition.value = 'top-center' })
 const initial = computed(() => (user.value?.name ?? '?').trim().charAt(0).toUpperCase())
 </script>
 
 <template>
-  <UApp :locale="uiLocale" :toaster="{ position: 'bottom-right' }">
+  <UApp :locale="uiLocale" :toaster="{ position: toastPosition }">
   <div class="shell">
     <header class="topbar">
       <NuxtLink to="/" class="wordmark" :aria-label="`TrackMyTravels, ${t('nav.home')}`">
