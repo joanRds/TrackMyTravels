@@ -86,6 +86,7 @@ onMounted(() => {
     style: {
       version: 8,
       projection: { type: 'globe' },
+      glyphs: CITY_GLYPHS,
       sources: { countries: { type: 'geojson', data: withStatus() } },
       layers: [
         { id: 'ocean', type: 'background', paint: { 'background-color': css('--ocean') } },
@@ -128,6 +129,7 @@ onMounted(() => {
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
   map.on('load', () => {
     map!.setPaintProperty('land', 'fill-opacity', 1)
+    addCityLabels(map!, css, 'selected-glow')
     if (props.selected) fly(props.selected)
   })
   map.on('click', (e) => {

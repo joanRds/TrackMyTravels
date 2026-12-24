@@ -1,6 +1,7 @@
 // Génère les glyphes (polices vectorielles PBF) de la carte dans public/fonts/Atkinson/, pour afficher du texte hors ligne.
+// scripts/glyph-coverage.json = caractères couverts (cmap de la police fusionnée), utilisé par build-cities.mjs.
 // Dépendance temporaire, non installée dans le projet : npm i --no-save fontnik, et deux TTF Atkinson Hyperlegible
-// (latin + latin-ext, convertis depuis @fontsource/atkinson-hyperlegible, ex. avec fonttools). Usage : node scripts/build-glyphs.mjs latin.ttf latin-ext.ttf
+// (latin + latin-ext, convertis depuis @fontsource/atkinson-hyperlegible et fusionnés avec fonttools.merge en un seul TTF). Usage : node scripts/build-glyphs.mjs all.ttf
 import fontnik from 'fontnik'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 

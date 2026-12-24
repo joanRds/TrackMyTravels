@@ -216,6 +216,7 @@ onMounted(() => {
     style: {
       version: 8,
       projection: { type: 'globe' },
+      glyphs: CITY_GLYPHS,
       sources: {
         world: { type: 'geojson', data: props.shapes },
         visited: { type: 'geojson', data: countriesData() },
@@ -258,6 +259,7 @@ onMounted(() => {
   })
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
   map.on('load', () => {
+    addCityLabels(map!, css, 'route-glow')
     ready = true
     renderPhotos()
     renderLegIcons()
