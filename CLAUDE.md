@@ -29,6 +29,7 @@ npm run db:studio
 docker compose up -d --build                  # lancer l'app complète (app + db)
 node scripts/build-countries.mjs              # régénère public/countries-info*.json
 node scripts/build-places.mjs                 # régénère server/data/places.json
+node scripts/build-cities.mjs                 # régénère public/cities.json (noms de villes de l'atlas, depuis places.json)
 ```
 
 Pas de suite de tests : on vérifie avec le typecheck et en lançant l'app. Les migrations s'appliquent toutes seules au démarrage (`server/plugins/migrate.ts`).
@@ -51,6 +52,7 @@ Toutes les tables portent un `user_id` (chaque compte ne voit que ses données).
 - `photos` : rattachées au voyage et éventuellement à une étape ; on ne garde que les versions redimensionnées (`<fileName>.webp` + `-thumb.webp`), pas l'original ; EXIF date/GPS utilisés pour rattacher à l'étape la plus proche.
 - `expenses` : par voyage, dans leur monnaie, taux modifiable, montant converti en EUR stocké ; 6 catégories fixes.
 - Pays visités = pays des étapes de voyages `done` + pays cochés à la main (`visited_countries`). Pays uniquement « prévus » : style différent sur la carte. `bases` (aéroport de départ, domicile) sont exclues du « pays le plus visité ».
+- Atlas : noms de villes hors ligne (`public/cities.json`, calque `cities` de `AtlasMap`, progressifs selon population/zoom). Glyphes PBF Atkinson dans `public/fonts/Atkinson/` (générés par `scripts/build-glyphs.mjs`). Noms en français seulement.
 - Sur la carte : un trait identique par trajet + petite icône de transport (avion en arc pointillé).
 
 ## Variables d'environnement
