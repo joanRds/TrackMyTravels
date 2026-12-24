@@ -152,7 +152,7 @@ onMounted(() => {
     top: auto;
     bottom: 10px;
     transform: none;
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: flex-start;
     gap: 0.5rem;
   }
