@@ -142,29 +142,35 @@ onMounted(() => {
   transition: transform 0.7s var(--mot-spring), opacity 0.3s ease, filter 0.4s ease, visibility 0s;
 }
 
-/* Mobile, variante « trois points » : pastille ronde en bas à gauche, le panneau s'ouvre au-dessus */
+/* Mobile, variante « trois points » : même gabarit et même style que le groupe + / − de la carte,
+   mais côté gauche, au même niveau (bas de la carte). Le panneau s'ouvre au-dessus. */
 .mot-dots { display: none; }
 @media (max-width: 760px) {
   .mot--dots {
     right: auto;
-    left: calc(0.75rem + env(safe-area-inset-left, 0px));
+    left: calc(10px + env(safe-area-inset-left, 0px));
     top: auto;
-    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    bottom: 10px;
     transform: none;
     flex-direction: column-reverse;
     align-items: flex-start;
     gap: 0.5rem;
   }
   .mot--dots .mot-tab {
-    width: 2.75rem; height: 2.75rem; min-height: 44px;
-    border-radius: 50%;
-    opacity: 0.8;
+    width: 29px; height: 29px; min-height: 0;
+    border-radius: 6px;
+    background: var(--shoal);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: none;
+    opacity: 1;
     transform-origin: center;
   }
-  .mot--dots .mot-tab:active { width: 2.75rem; scale: 0.93; }
-  .mot--dots .mot-tab::before { inset: 0; }
+  .mot--dots .mot-tab:active { width: 29px; scale: 0.93; }
+  /* zone tactile élargie à 44 px sans changer la taille visible */
+  .mot--dots .mot-tab::before { inset: -8px; }
   .mot--dots .mot-grip, .mot--dots .mot-chevron { display: none; }
-  .mot--dots .mot-dots { display: block; width: 1.4rem; height: 1.4rem; }
+  .mot--dots .mot-dots { display: block; width: 1.1rem; height: 1.1rem; filter: invert(0.9) sepia(0.3); }
+  .mot--dots.is-open .mot-tab { box-shadow: 0 0 0 1px rgba(127, 230, 211, 0.5); }
   .mot--dots .mot-panel { transform-origin: left bottom; transform: translateY(0.8rem) scale(0.35, 0.55); }
   .mot--dots.is-open .mot-panel { transform: none; }
 }
