@@ -6,7 +6,7 @@ defineProps<{ title: string; lead?: string }>()
   <main class="auth">
     <LanguageSwitcher class="switch" />
     <div class="card">
-      <img src="/logo.svg" alt="" width="72" height="72" class="logo">
+      <img src="/favicon.svg" alt="" width="72" height="72" class="logo">
       <h1>{{ title }}</h1>
       <p v-if="lead" class="lead">{{ lead }}</p>
       <slot />
