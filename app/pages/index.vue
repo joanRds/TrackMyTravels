@@ -162,7 +162,7 @@ watch(picked, (code) => {
         <UButton size="xs" color="neutral" variant="outline" :label="t('atlas.list')" icon="i-lucide-list" @click="legsOpen = true" />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-x" :aria-label="t('atlas.removeFilter')" @click="clearTransport" />
       </div>
-      <MapOptionsTab v-else-if="routes.length" storage-key="atlas" :label="t('atlas.mapDisplay')">
+      <MapOptionsTab v-else-if="routes.length" storage-key="atlas" mobile-dots :label="t('atlas.mapDisplay')">
         <USwitch v-model="showRoutes" :label="t('atlas.showRoutes')" size="sm" />
         <USwitch v-if="showRoutes" v-model="showDetail" :label="t('atlas.showDetail')" size="sm" />
       </MapOptionsTab>

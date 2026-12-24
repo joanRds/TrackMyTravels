@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Levier discret collé au bord droit d'une carte : un clic fait sortir, comme une goutte de verre,
 // le panneau d'options (slot). Fermé par défaut ; l'état est gardé dans le navigateur.
-const props = defineProps<{ storageKey: string; label: string }>()
+// `mobileDots` : sur mobile (≤ 760 px), le levier devient une pastille « trois points » en bas à gauche.
+const props = defineProps<{ storageKey: string; label: string; mobileDots?: boolean }>()
 const { t } = useI18n()
 
 const open = ref(false)
@@ -37,7 +38,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="mot" :class="{ 'is-open': open }">
+  <div ref="root" class="mot" :class="{ 'is-open': open, 'mot--dots': mobileDots }">
     <div :id="panelId" class="mot-panel lg-glass" role="group" :aria-label="label" :inert="!open">
       <slot />
     </div>
@@ -52,6 +53,7 @@ onMounted(() => {
     >
       <span class="mot-grip" aria-hidden="true" />
       <UIcon name="i-lucide-chevron-left" class="mot-chevron" aria-hidden="true" />
+      <UIcon v-if="mobileDots" name="i-lucide-ellipsis" class="mot-dots" aria-hidden="true" />
     </button>
   </div>
 </template>
@@ -138,6 +140,33 @@ onMounted(() => {
   visibility: visible;
   filter: none;
   transition: transform 0.7s var(--mot-spring), opacity 0.3s ease, filter 0.4s ease, visibility 0s;
+}
+
+/* Mobile, variante « trois points » : pastille ronde en bas à gauche, le panneau s'ouvre au-dessus */
+.mot-dots { display: none; }
+@media (max-width: 760px) {
+  .mot--dots {
+    right: auto;
+    left: calc(0.75rem + env(safe-area-inset-left, 0px));
+    top: auto;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    transform: none;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .mot--dots .mot-tab {
+    width: 2.75rem; height: 2.75rem; min-height: 44px;
+    border-radius: 50%;
+    opacity: 0.8;
+    transform-origin: center;
+  }
+  .mot--dots .mot-tab:active { width: 2.75rem; scale: 0.93; }
+  .mot--dots .mot-tab::before { inset: 0; }
+  .mot--dots .mot-grip, .mot--dots .mot-chevron { display: none; }
+  .mot--dots .mot-dots { display: block; width: 1.4rem; height: 1.4rem; }
+  .mot--dots .mot-panel { transform-origin: left bottom; transform: translateY(0.8rem) scale(0.35, 0.55); }
+  .mot--dots.is-open .mot-panel { transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
